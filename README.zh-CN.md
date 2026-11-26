@@ -52,6 +52,7 @@
 - [handoff-session](prompts/handoff-session.md)：生成供下一次会话使用的交接摘要。
 - [html-pr-review-artifact](prompts/html-pr-review-artifact.md)：生成包含 diff 与审查注释的 HTML 报告。
 - [interaction-design-review](prompts/interaction-design-review.md)：通过多角色并行审查交互设计。
+- [let-the-layout-explain](prompts/let-the-layout-explain.md)：通过布局传达结构，减少不必要的次级标签和说明。
 - [prd-implementation-plan](prompts/prd-implementation-plan.md)：把 PRD 转为包含测试步骤的可执行计划。
 - [product-roadmap-analysis](prompts/product-roadmap-analysis.md)：分析产品现状与机会并提出路线图建议。
 - [prompt-optimizer](prompts/prompt-optimizer.md)：通过迭代审查优化提示词。

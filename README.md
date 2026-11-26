@@ -52,6 +52,7 @@ To use a rule template, copy its body into the consuming project's instruction f
 - [handoff-session](prompts/handoff-session.md) — produce a handoff summary for the next session.
 - [html-pr-review-artifact](prompts/html-pr-review-artifact.md) — generate an HTML report with the diff and review annotations.
 - [interaction-design-review](prompts/interaction-design-review.md) — review an interaction design through parallel multi-role passes.
+- [let-the-layout-explain](prompts/let-the-layout-explain.md) — use layout to communicate structure and reduce unnecessary secondary labels and descriptions.
 - [prd-implementation-plan](prompts/prd-implementation-plan.md) — turn a PRD into an executable plan with test steps.
 - [product-roadmap-analysis](prompts/product-roadmap-analysis.md) — analyze the product's current state and opportunities, then propose a roadmap.
 - [prompt-optimizer](prompts/prompt-optimizer.md) — improve a prompt through iterative review.
