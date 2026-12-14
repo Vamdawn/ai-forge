@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- 修复 DeepSeek Harness 桌面端 0.3.0-rc.1 中 Status 会话行的「更多」按钮样式，恢复紧凑显示。
+
 ## [0.8.1] - 2026-11-17
 
 ### Changed

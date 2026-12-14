@@ -6,6 +6,10 @@ All notable changes to this asset are documented in this file. The format follow
 
 ## [Unreleased]
 
+### Fixed
+
+- Restore the compact More button in Status session rows on DeepSeek Harness Desktop 0.3.0-rc.1.
+
 ## [0.8.1] - 2026-11-17
 
 ### Changed

@@ -457,7 +457,7 @@ function SessionRow(props: {
       },
     },
     menu !== undefined ? menu.renderFactorySlot('contextMenu.button', {
-      target: menuTarget, label: t('row.sessionMenu', { name: row.title }), className: 'dwt-trigger',
+      target: menuTarget, label: t('row.sessionMenu', { name: row.title }), size: 'row', className: 'dwt-trigger',
     }) : h(Menu, {
       open: menuOpen,
       onClose: () => {

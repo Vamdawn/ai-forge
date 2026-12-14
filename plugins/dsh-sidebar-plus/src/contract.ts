@@ -58,7 +58,13 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotFactoryMap {
     'contextMenu.button': {
       scope: 'root';
-      props: { target: SessionMenuTarget; label: string; className: string };
+      props: {
+        target: SessionMenuTarget;
+        label: string;
+        size: 'row';
+        /** Older hosts use this class to style the button. */
+        className: string;
+      };
     };
   }
   interface SlotMap {

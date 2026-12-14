@@ -383,8 +383,10 @@ test('Status opens the host session menu and rename dialog from the row', async 
     useContextMenu: () => ({
       getTriggerProps: (target, handlers) => ({ ...handlers, onContextMenu: () => showMenu(target) }),
     }),
-    renderFactorySlot: (name, { target, label }) => {
+    renderFactorySlot: (name, { target, label, size, className }) => {
       assert.equal(name, 'contextMenu.button');
+      assert.equal(size, 'row', 'current hosts use the row variant for compact styling');
+      assert.equal(className, 'dwt-trigger', 'older hosts use the supplied class');
       return React.createElement('button', { 'aria-label': label, onClick: () => showMenu(target) });
     },
     useSessionAccess: id => id === 'a',
