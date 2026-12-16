@@ -219,7 +219,7 @@ function StatusHoverContent({ row, time, home, renderSlot, t }: {
   const statuses: { state: 'warning' | 'ongoing' | 'done' | 'idle'; label: string }[] = [];
   if (row.pending !== undefined) {
     statuses.push({ state: 'warning', label: t(PENDING_LABELS[row.pending].full) });
-  } else if (row.state === 'running' && (row.selfRunning || row.runningSubagents === 0)) {
+  } else if (row.selfRunning) {
     statuses.push({ state: 'ongoing', label: t('status.running') });
   }
   if (row.runningSubagents > 0) {
@@ -230,6 +230,12 @@ function StatusHoverContent({ row, time, home, renderSlot, t }: {
   }
   if (statuses.length === 0) {
     statuses.push(row.unread ? { state: 'done', label: t('status.completed') } : { state: 'idle', label: t('status.idle') });
+  }
+  if (row.activeJobs > 0) {
+    statuses.push({
+      state: 'ongoing',
+      label: t(row.activeJobs === 1 ? 'status.jobs.one' : 'status.jobs.other', { n: row.activeJobs }),
+    });
   }
   const root = home?.startsWith('/') ? home.replace(/\/+$/, '') : '';
   const cwd = root === '' || row.cwd === undefined ? row.cwd

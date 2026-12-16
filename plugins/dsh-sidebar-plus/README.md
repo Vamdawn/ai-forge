@@ -60,7 +60,7 @@ The earlier `@vamdawn/dsh-astrolabe` install is removed the same way. Remove it 
 
 ## Usage
 
-- Open **View options → Group by** to choose Workspaces, Workspace Tree, In one list, or Status. The native groupings share the host browser and its saved sorting and archive filters. **Status** groups sessions in order: Working (running or waiting for subagent/background work), Waiting (human input or approval), Done (a finished turn with an unseen result), and Idle (no active work or unseen result). Human requests take precedence over active work, and opening a completed Session moves it from Done to Idle.
+- Open **View options → Group by** to choose Workspaces, Workspace Tree, In one list, or Status. The native groupings share the host browser and its saved sorting and archive filters. **Status** shows Working for active session or subagent turns, Waiting for human input or approval, Done for finished turns with unseen results, and Idle for sessions with nothing to attend to. Human requests take precedence, and opening a completed session moves it from Done to Idle.
 - Status shows pinned sessions in a **Pinned** section before the activity groups.
 - Status group headings use semibold text aligned with the leading Session icon column, with extra space between groups and no heading icons or collapse controls. Only working rows animate; waiting rows use an amber circled exclamation, unseen completed results carry a green dot, and blank/idle rows keep the leading cell empty.
 - Workspace expansion, overflow controls, and menus follow the official browser and share its saved viewing state. Status sections always stay open, including Idle; each starts with 50 rows and reveals up to 50 more per press until all rows are visible, without a fold-back action.
@@ -79,7 +79,7 @@ The earlier `@vamdawn/dsh-astrolabe` install is removed the same way. Remove it 
 - Archived search results must be restored before opening. Search in the native groupings follows their archive filter.
 - The fallback list supports Workspaces and Status grouping. Dragging in fallback Workspaces switches to manual order within the group.
 - Workspaces uses the host’s five-idle-session quota and resets it on closing a group. Status sections retain their revealed count while mounted.
-- The nested layer lists subagent sessions only. Owned running/stopping background jobs affect Working classification without adding rows; scheduled reminders do not affect these buckets. Job state uses one shared roster subscription per listed Session and cataloged direct child, released on removal or unmount.
+- The nested layer lists subagent sessions. The session hover card counts running or stopping background jobs owned by the session or its direct subagents. Scheduled reminders are excluded from the count.
 - A Session shows five nested rows at a time, so delegations beyond them are reachable only from the host's own subagent menu in the session header.
 - The collapsed rail shows the configured grouping shortcuts as icons.
 - Web on macOS has been verified for search, view options, directory selection, and Workspace group reordering. Session drag-and-drop, the Desktop app and its system directory picker, and non-macOS platforms remain unverified in a live host.

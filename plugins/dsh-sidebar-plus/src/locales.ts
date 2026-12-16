@@ -12,6 +12,7 @@ export type LocaleKey =
   | 'showMore' | 'showLess' | 'unread' | 'row.menu' | 'row.newSession'
   | 'row.pinned' | 'row.sessionMenu' | 'row.untitled'
   | 'status.running' | 'status.idle' | 'status.completed' | 'status.subagents.one' | 'status.subagents.other'
+  | 'status.jobs.one' | 'status.jobs.other'
   | 'search.open' | 'search.placeholder' | 'search.empty' | 'search.archived'
   | 'search.results' | 'search.pending' | 'search.hasMore' | 'search.unarchive'
   | 'addWorkspace' | 'addFailed' | 'dismiss'
@@ -70,6 +71,8 @@ export const DICTIONARIES = {
     'status.completed': '已完成',
     'status.subagents.one': '{n} 个子智能体运行中',
     'status.subagents.other': '{n} 个子智能体运行中',
+    'status.jobs.one': '{n} 个后台任务进行中',
+    'status.jobs.other': '{n} 个后台任务进行中',
     'search.open': '搜索会话',
     'search.placeholder': '搜索标题、目录或对话内容',
     'search.empty': '没有匹配的会话',
@@ -153,6 +156,8 @@ export const DICTIONARIES = {
     'status.completed': 'Completed',
     'status.subagents.one': '{n} subagent running',
     'status.subagents.other': '{n} subagents running',
+    'status.jobs.one': '{n} active background job',
+    'status.jobs.other': '{n} active background jobs',
     'search.open': 'Search sessions',
     'search.placeholder': 'Search titles, Workspaces, or conversation content',
     'search.empty': 'No matching sessions',

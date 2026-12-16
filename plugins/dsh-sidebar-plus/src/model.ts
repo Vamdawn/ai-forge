@@ -64,6 +64,7 @@ export interface Row {
   readonly cwd?: string;
   readonly selfRunning: boolean;
   readonly runningSubagents: number;
+  readonly activeJobs: number;
   readonly state: RowState;
   readonly pending?: PendingKind;
   readonly updatedAt: number;
@@ -130,10 +131,10 @@ export function relativeTime(updatedAt: number, now: number, t: PropsLocale<'sid
 /** Non-running nested rows one Session shows; an active child never uses this quota. */
 const CHILD_QUOTA = 5;
 
-/** A roster also includes unowned jobs; only this Session's own work counts. */
-function hasBackgroundWork(jobs: JobsSnapshot | undefined, id: SessionId): boolean {
-  return jobs?.rows[id]?.some(job => job.owner === id
-    && (job.status === 'running' || job.status === 'stopping')) ?? false;
+/** Roster rows can include jobs without this Session as their owner. */
+function countActiveJobs(jobs: JobsSnapshot | undefined, id: SessionId): number {
+  return jobs?.rows[id]?.filter(job => job.owner === id
+    && (job.status === 'running' || job.status === 'stopping')).length ?? 0;
 }
 
 /**
@@ -165,12 +166,11 @@ function subagentChildren(
   list: SessionListState,
   statuses: SessionStatusSnapshot,
   id: SessionId,
-  jobs?: JobsSnapshot,
 ): ActivityChild[] {
   return subagentEntries(list, id).map(entry => {
     const summary = list.byId[entry.id];
     const status = statuses.get(entry.id);
-    const running = (status?.running ?? summary?.running ?? false) || hasBackgroundWork(jobs, entry.id);
+    const running = status?.running ?? summary?.running ?? false;
     const pending = pendingKind(status?.pendingInteraction?.kind);
     const label = entry.label?.trim();
     const at = summary?.updatedAt ?? entry.createdAt;
@@ -229,11 +229,12 @@ export function topRows(
     const status = statuses.get(id);
     const selfRunning = status?.running ?? summary.running;
     const unread = status?.completionUnread === true;
-    const children = subagentChildren(list, statuses, id, jobs);
+    const children = subagentChildren(list, statuses, id);
     const runningSubagents = children.filter(child => child.state === 'ongoing').length;
+    const activeJobs = children.reduce((count, child) => count + countActiveJobs(jobs, child.openable), countActiveJobs(jobs, id));
     const childRunning = runningSubagents > 0;
     const childPending = children.find(child => child.pending !== undefined)?.pending;
-    const own = rowStateOf(statuses, id, summary.running, childRunning || hasBackgroundWork(jobs, id));
+    const own = rowStateOf(statuses, id, summary.running, childRunning);
     const pending = own.pending ?? childPending;
     const state = pending === undefined ? own.state : 'input';
     rows.push({
@@ -243,6 +244,7 @@ export function topRows(
       ...summary.cwd ? { cwd: summary.cwd } : {},
       selfRunning,
       runningSubagents,
+      activeJobs,
       state,
       ...pending === undefined ? {} : { pending },
       updatedAt: summary.updatedAt,

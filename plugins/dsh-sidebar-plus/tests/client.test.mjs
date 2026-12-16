@@ -731,18 +731,37 @@ test('job roster watches survive list updates and release removed and unmounted 
   assert.deepEqual(released, ['p', 'child', 'p', 'child']);
 });
 
-test('live job state moves a stopped Session between Working and Done', async t => {
+test('Status shows completion and clears the unread mark while a background job continues', async t => {
   let jobs = { rows: { a: [{ owner: 'a', status: 'running' }] }, observed: {} };
+  let status = { running: true, completionUnread: false };
+  const list = { ids: ['a'], byId: { a: { ...summary('a'), running: true } }, phase: 'ready' };
   const { renderer, update } = await mount(t, {
-    useSessions: () => ({ ids: ['a'], byId: { a: summary('a') }, phase: 'ready' }),
+    useSessions: () => list,
     useJobs: () => jobs,
-    useSessionStatus: () => new Map([['a', { completionUnread: true }]]),
+    useSessionStatus: () => new Map([['a', status]]),
   });
   await openStatusTab(renderer);
-  assert.deepEqual(findClass(renderer, 'dwt-group-title').map(node => node.children.join('')), ['group.working']);
+  const heading = () => findClass(renderer, 'dwt-group-title').map(node => node.children.join(''));
+  const previewStatuses = () => findClass(renderer, 'dwt-session-preview-status')
+    .map(node => node.findAllByType('span').at(-1).children.join(''));
+  assert.deepEqual(heading(), ['group.working']);
+
+  status = { running: false, completionUnread: true };
+  await update();
+  assert.deepEqual(heading(), ['group.done']);
+  assert.equal(findClass(renderer, 'dwt-unread-dot').length, 1);
+  assert.deepEqual(previewStatuses(), ['status.completed', 'status.jobs.one']);
+
+  status = { running: false, completionUnread: false };
+  await update();
+  assert.deepEqual(heading(), ['group.idle']);
+  assert.equal(findClass(renderer, 'dwt-unread-dot').length, 0);
+  assert.deepEqual(previewStatuses(), ['status.idle', 'status.jobs.one']);
+
   jobs = { rows: { a: [{ owner: 'a', status: 'completed' }] }, observed: {} };
   await update();
-  assert.deepEqual(findClass(renderer, 'dwt-group-title').map(node => node.children.join('')), ['group.done']);
+  assert.deepEqual(heading(), ['group.idle']);
+  assert.deepEqual(previewStatuses(), ['status.idle']);
 });
 
 // The fold replaced the host Button, and Button.module.css is what declared

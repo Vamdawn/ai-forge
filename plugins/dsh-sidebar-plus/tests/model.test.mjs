@@ -65,26 +65,29 @@ const nested = (parent, children, extra = {}) => ({
 });
 const childRows = (list, statuses = new Map()) => topRows(list, statuses, new Set(), undefined)[0];
 
-test('owned live background work keeps a stopped Session Working until settlement', () => {
+test('only active owned background jobs count, and a finished Session remains Done', () => {
   const list = nested({}, []);
-  const states = status => topRows(list, new Map([['parent', { completionUnread: true }]]), new Set(), undefined,
-    { rows: { parent: [{ owner: 'parent', status }] }, observed: {} });
-  for (const status of ['running', 'stopping']) {
-    assert.equal(statusGroups(states(status), key => key, [], 'Pinned')[0].key, 'running');
-  }
-  for (const status of ['completed', 'killed', 'failed']) {
-    assert.equal(statusGroups(states(status), key => key, [], 'Pinned')[0].key, 'done');
-  }
-  const foreign = topRows(list, new Map(), new Set(), undefined,
-    { rows: { parent: [{ status: 'running' }, { owner: 'other', status: 'running' }] }, observed: {} });
-  assert.equal(foreign[0].state, 'idle', 'unowned and foreign jobs do not mark every Session Working');
+  const statuses = new Map([['parent', { running: false, completionUnread: true }]]);
+  const jobs = { rows: { parent: [
+    ...['running', 'stopping', 'completed', 'killed', 'failed'].map(status => ({ owner: 'parent', status })),
+    { status: 'running' }, { owner: 'other', status: 'running' },
+  ] }, observed: {} };
+  const rows = topRows(list, statuses, new Set(), undefined, jobs);
+  assert.equal(statusGroups(rows, key => key, [], 'Pinned')[0].key, 'done');
+  assert.equal(rows[0].activeJobs, 2);
 });
 
-test('child background work and human requests propagate to the parent bucket', () => {
-  const list = nested({}, [['child', 'Task', false, 2]]);
+test('child jobs count toward parent activity details and human requests still determine its bucket', () => {
+  const list = nested({}, [['child', 'Task', true, 2]]);
   const jobs = { rows: { child: [{ owner: 'child', status: 'running' }] }, observed: {} };
-  assert.equal(topRows(list, new Map(), new Set(), undefined, jobs)[0].state, 'running');
-  const statuses = new Map([['child', { pendingInteraction: { kind: 'approval' } }]]);
+  const statuses = new Map([['parent', { running: false, completionUnread: true }], ['child', { running: false }]]);
+  const finished = topRows(list, statuses, new Set(), undefined, jobs)[0];
+  assert.equal(statusGroups([finished], key => key, [], 'Pinned')[0].key, 'done');
+  assert.equal(finished.activeJobs, 1);
+  assert.equal(finished.runningSubagents, 0);
+  assert.equal(finished.children[0].state, 'idle');
+
+  statuses.set('child', { pendingInteraction: { kind: 'approval' } });
   const parent = topRows(list, statuses, new Set(), undefined, jobs)[0];
   assert.equal(parent.state, 'input');
   assert.equal(parent.pending, 'approval');

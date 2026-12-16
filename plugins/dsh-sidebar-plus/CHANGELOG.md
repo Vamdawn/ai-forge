@@ -6,6 +6,10 @@ All notable changes to this asset are documented in this file. The format follow
 
 ## [Unreleased]
 
+### Fixed
+
+- Show finished sessions with unseen results in Done as soon as the turn ends, even while background jobs continue. The hover card shows the active job count separately.
+
 ## [0.8.2] - 2026-12-14
 
 ### Fixed
