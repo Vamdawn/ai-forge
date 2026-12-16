@@ -20,6 +20,7 @@ This file is the global release index: every asset release appends one summary l
 - `dsh-rename-session@0.1.1` (2026-11-17) — updates the install and usage guide and includes Simplified Chinese documentation in the npm package → [Details](plugins/dsh-rename-session/CHANGELOG.md)
 - `dsh-sidebar-plus@0.8.1` (2026-11-17) — verifies npm Trusted Publishing and tarball validation for Sidebar Plus → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
 - `dsh-sidebar-plus@0.8.2` (2026-12-14) — restores the compact More button in Status session rows on DeepSeek Harness Desktop 0.3.0-rc.1 → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
+- `dsh-sidebar-plus@0.8.3` (2026-12-16) — Show finished sessions with unseen results in Done as soon as the turn ends, even while background jobs continue. The hover card shows the active job count separately. → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
 
 ## Repository milestones
 

@@ -20,6 +20,7 @@
 - `dsh-rename-session@0.1.1` (2026-11-17) — 更新安装与使用指南，并在 npm 包中加入简体中文文档 → [详情](plugins/dsh-rename-session/CHANGELOG.zh-CN.md)
 - `dsh-sidebar-plus@0.8.1` (2026-11-17) — 验证 Sidebar Plus 的 npm Trusted Publishing 和产物核对流程 → [详情](plugins/dsh-sidebar-plus/CHANGELOG.zh-CN.md)
 - `dsh-sidebar-plus@0.8.2` (2026-12-14) — 恢复 DeepSeek Harness 桌面端 0.3.0-rc.1 中 Status 会话行「更多」按钮的紧凑样式 → [详情](plugins/dsh-sidebar-plus/CHANGELOG.zh-CN.md)
+- `dsh-sidebar-plus@0.8.3` (2026-12-16) — 本轮会话结束且结果未读时，即使后台任务仍在运行，也会立即进入「已完成」。悬停卡片单独显示进行中的后台任务数量。 → [详情](plugins/dsh-sidebar-plus/CHANGELOG.zh-CN.md)
 
 ## Repository milestones
 
