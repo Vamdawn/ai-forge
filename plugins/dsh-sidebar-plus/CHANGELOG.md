@@ -6,6 +6,8 @@ All notable changes to this asset are documented in this file. The format follow
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-16
+
 ### Fixed
 
 - Expand the Cordis peer dependency range to include the `4.2.1` runtime bundled with DeepSeek Harness Desktop.

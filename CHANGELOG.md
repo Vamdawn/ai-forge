@@ -21,6 +21,7 @@ This file is the global release index: every asset release appends one summary l
 - `dsh-sidebar-plus@0.8.1` (2026-11-17) — verifies npm Trusted Publishing and tarball validation for Sidebar Plus → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
 - `dsh-sidebar-plus@0.8.2` (2026-12-14) — restores the compact More button in Status session rows on DeepSeek Harness Desktop 0.3.0-rc.1 → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
 - `dsh-sidebar-plus@0.8.3` (2026-12-16) — Show finished sessions with unseen results in Done as soon as the turn ends, even while background jobs continue. The hover card shows the active job count separately. → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
+- `dsh-sidebar-plus@0.8.4` (2026-12-16) — Expand the Cordis peer dependency range to include the `4.2.1` runtime bundled with DeepSeek Harness Desktop. → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
 
 ## Repository milestones
 
