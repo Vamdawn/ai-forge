@@ -6,7 +6,7 @@ English | [简体中文](README.zh-CN.md)
 
 Sidebar Plus adds Status grouping and configurable grouping shortcuts to the DeepSeek Harness session sidebar.
 
-Status: experimental (`0.x`), tested against DeepSeek Harness client packages `0.2.0-rc.2` and Cordis `4.0.4`. A `0.x` release carries no stability promise, and the plugin's public surface is the host slot contract it depends on — the shipped workspace browser's own slots — so a host update can break it. Earlier releases shipped as `@vamdawn/dsh-astrolabe`; the commands below use the new package name.
+This experimental plugin (`0.x`) requires Cordis `^4.0.4`. Its automated tests use DeepSeek Harness client packages `0.2.0-rc.2` and Cordis `4.0.4`. A `0.x` release carries no stability promise, and the plugin's public surface is the host slot contract it depends on — the shipped workspace browser's own slots — so a host update can break it. Earlier releases shipped as `@vamdawn/dsh-astrolabe`. The commands below use the new package name.
 
 ## Install
 

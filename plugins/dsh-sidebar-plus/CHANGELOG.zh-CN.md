@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- 扩大 Cordis 的 peer 依赖范围，覆盖 DeepSeek Harness 桌面版内置的 `4.2.1` 运行时。
+
 ## [0.8.3] - 2026-12-16
 
 ### Fixed

@@ -6,7 +6,7 @@
 
 Sidebar Plus 为 DeepSeek Harness 会话侧边栏增加状态分组和可配置的快捷分组。
 
-状态：实验性（`0.x`），已针对 DeepSeek Harness Client 包 `0.2.0-rc.2` 与 Cordis `4.0.4` 完成测试。`0.x` 版本不附带任何稳定性承诺，而本插件的公开接口就是它所依赖的 Host slot 合约——随产品发布的工作区浏览器自己的 slot——因此 Host 升级可能使其失效。更早的版本以 `@vamdawn/dsh-astrolabe` 发布，下面的命令使用新的包名。
+本插件处于实验阶段（`0.x`），需要 Cordis `^4.0.4`。自动化测试使用 DeepSeek Harness Client 包 `0.2.0-rc.2` 和 Cordis `4.0.4`。`0.x` 版本不附带任何稳定性承诺，而本插件的公开接口就是它所依赖的 Host slot 合约——随产品发布的工作区浏览器自己的 slot——因此 Host 升级可能使其失效。更早的版本以 `@vamdawn/dsh-astrolabe` 发布，下面的命令使用新的包名。
 
 ## 安装
 
