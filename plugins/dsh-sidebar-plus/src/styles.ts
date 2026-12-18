@@ -40,12 +40,12 @@ export const CSS = `
    the add affordance collapses and frees the room the field grows into. */
 .dwt-headactions { flex: none; display: flex; align-items: center; gap: 4px; max-width: 64px; opacity: 1; overflow: hidden; transition: max-width 180ms var(--ds-ease-in-out), opacity 120ms var(--ds-ease-in-out); }
 .dwt-headactions-hidden { max-width: 0; opacity: 0; visibility: hidden; pointer-events: none; }
-.dwt-settings-group { margin: 0; padding: 0; border: 0; color: var(--dsw-alias-label-primary); font: var(--dsw-font-s-14); }
+.dwt-settings-group { min-width: 0; margin: 0; padding: 0; border: 0; color: var(--dsw-alias-label-primary); font: var(--dsw-font-s-14); }
 .dwt-settings-group legend { margin-bottom: 12px; font: var(--dsw-font-s-strong-14); }
-.dwt-settings-group label { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 420px; margin-bottom: 8px; }
-.dwt-settings-group select { min-width: 150px; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: inherit; font: inherit; }
+.dwt-settings-group label { display: grid; grid-template-columns: minmax(0, 1fr) 14px min(220px, 52%); align-items: center; gap: 8px; max-width: 420px; margin-bottom: 8px; }
+.dwt-settings-group .dwt-status-mark { grid-column: 2; }
+.dwt-settings-group select { grid-column: 3; box-sizing: border-box; width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: inherit; font: inherit; }
 .dwt-settings { display: grid; gap: 20px; }
-.dwt-icon-setting { display: inline-flex; align-items: center; gap: 8px; }
 .dwt-body { position: relative; overflow-anchor: none; flex: 1; min-height: 0; overflow-y: auto; padding: 4px 6px 12px; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .dwt-body:has(> .dwt-group[data-status='true']) { padding-top: 0; }
 /* The scrollbar is a pointer affordance: drawn on hover, and the reserved

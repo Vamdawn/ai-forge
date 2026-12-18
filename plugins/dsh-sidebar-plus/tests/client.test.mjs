@@ -849,6 +849,18 @@ test('the fold control sizes its own border box', () => {
   assert.match(/\.dwt-more \{([^}]*)\}/.exec(css)[1], /box-sizing: border-box;/);
 });
 
+test('settings previews and selects share fixed grid columns', () => {
+  const css = /var CSS = `([\s\S]*?)`;/.exec(source)[1];
+  const label = /\.dwt-settings-group label \{([^}]*)\}/.exec(css)[1];
+  const select = /\.dwt-settings-group select \{([^}]*)\}/.exec(css)[1];
+  const preview = /\.dwt-settings-group \.dwt-status-mark \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  assert.match(label, /grid-template-columns: minmax\(0, 1fr\) 14px min\(220px, 52%\);/);
+  assert.match(select, /grid-column: 3;/);
+  assert.match(select, /width: 100%;/);
+  assert.match(select, /box-sizing: border-box;/);
+  assert.match(preview, /grid-column: 2;/);
+});
+
 test('Status headings and the leading Session icon column share a horizontal inset', () => {
   const css = /var CSS = `([\s\S]*?)`;/.exec(source)[1];
   const leftPadding = selector => {

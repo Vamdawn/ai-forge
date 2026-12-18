@@ -128,12 +128,11 @@ PropsLocale<'sidebar-plus'> & InjectFace<SidebarSettingsInjected>): ReactElement
       }, STATUS_ICON_PRESET_NAMES.map(name => h('option', { key: name, value: name }, t(`settings.iconPreset.${name}`))),
       preset === 'custom' ? h('option', { value: 'custom', disabled: true }, t('settings.iconPreset.custom')) : null)),
     STATUS_ICON_STATES.map(state => h('label', { key: state }, t(`settings.${state}Icon`),
-      h('span', { className: 'dwt-icon-setting' },
-        h(StatusMark, { state, icons }),
-        h('select', {
-          value: icons[state],
-          'aria-label': t(`settings.${state}Icon`),
-          onChange: (event: ChangeEvent<HTMLSelectElement>) => setStatusIcon(state, event.target.value),
-        }, STATUS_ICON_OPTIONS[state].map(value => h('option', { key: value, value }, t(`settings.${state}Icon.${value}` as LocaleKey))))))));
+      h(StatusMark, { state, icons }),
+      h('select', {
+        value: icons[state],
+        'aria-label': t(`settings.${state}Icon`),
+        onChange: (event: ChangeEvent<HTMLSelectElement>) => setStatusIcon(state, event.target.value),
+      }, STATUS_ICON_OPTIONS[state].map(value => h('option', { key: value, value }, t(`settings.${state}Icon.${value}` as LocaleKey)))))));
   return h('div', { className: 'dwt-settings' }, groupingSettings, iconSettings);
 }

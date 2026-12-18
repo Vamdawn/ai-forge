@@ -10,6 +10,10 @@ All notable changes to this asset are documented in this file. The format follow
 
 - Choose Dot style (default) or Ring icon style for the four session states, or customize them independently with live previews and saved choices. Waiting includes an orange solid dot and an orange dot with a static ring. Sidebar Plus rows, search results, and hover cards share the selection.
 
+### Fixed
+
+- Align icon previews in the settings page and keep all dropdowns the same width, including when a longer icon name is selected.
+
 ## [0.8.4] - 2026-12-16
 
 ### Fixed
