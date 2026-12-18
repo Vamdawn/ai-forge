@@ -85,19 +85,23 @@ export const CSS = `
 .dwt-group-head:hover .dwt-folder, .dwt-group-head:focus-within .dwt-folder { display: none; }
 .dwt-group-head:hover .dwt-chevron, .dwt-group-head:focus-within .dwt-chevron { display: inline-flex; }
 .dwt-group-head[data-current='true'] .dwt-folder { color: var(--dsw-alias-state-business-primary); }
-.dwt-input-mark { color: var(--dsw-alias-state-warn-primary); }
-.dwt-unread-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--dsw-alias-state-success-primary); }
-.dwt-running-mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px; color: var(--dsw-alias-state-business-primary); }
+.dwt-status-mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px; }
+.dwt-status-mark[data-state='running'] { color: var(--dsw-alias-state-business-primary); }
+.dwt-status-mark[data-state='waiting'] { color: var(--dsw-alias-state-warn-primary); }
+.dwt-status-mark[data-state='done'] { color: var(--dsw-alias-state-success-primary); }
+.dwt-status-mark[data-state='idle'] { color: var(--dsw-alias-state-idle-primary); }
+.dwt-status-outline { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dwt-waiting-halo { fill: none; stroke: currentColor; stroke-width: 1.5; opacity: .7; }
 .dwt-running-arc { fill: none; stroke: currentColor; stroke-width: 2.7; stroke-linecap: round; stroke-dasharray: 43 60; transform-origin: center; animation: dwt-running-spin 1.8s linear infinite; }
 .dwt-running-halo { fill: none; stroke: currentColor; stroke-width: 1.5; transform-origin: center; animation: dwt-running-pulse 2s ease-out infinite; }
-.dwt-running-mark[data-style='dots'] circle { animation: dwt-running-dots 1.5s ease-in-out infinite; }
-.dwt-running-mark[data-style='dots'] circle:nth-child(2) { animation-delay: .2s; }
-.dwt-running-mark[data-style='dots'] circle:nth-child(3) { animation-delay: .4s; }
+.dwt-status-mark[data-state='running'][data-style='dots'] circle { animation: dwt-running-dots 1.5s ease-in-out infinite; }
+.dwt-status-mark[data-state='running'][data-style='dots'] circle:nth-child(2) { animation-delay: .2s; }
+.dwt-status-mark[data-state='running'][data-style='dots'] circle:nth-child(3) { animation-delay: .4s; }
 @keyframes dwt-running-spin { to { transform: rotate(360deg); } }
 @keyframes dwt-running-pulse { 0% { transform: scale(.5); opacity: .8; } 80%, 100% { transform: scale(1); opacity: .25; } }
 @keyframes dwt-running-dots { 0%, 70%, 100% { opacity: .35; } 35% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .dwt-running-arc, .dwt-running-halo, .dwt-running-mark[data-style='dots'] circle { animation: none; }
+  .dwt-running-arc, .dwt-running-halo, .dwt-status-mark[data-state='running'][data-style='dots'] circle { animation: none; }
   .dwt-running-halo { opacity: .6; }
 }
 /* The section menu card: display rows first, then the actions. */

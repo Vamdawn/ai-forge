@@ -190,6 +190,20 @@ test('search keeps snippets for metadata matches and ranks metadata by recency',
   assert.equal(page.hits[1].snippet, 'matched content');
 });
 
+test('search marks parent activity and unseen completions consistently with the status list', async () => {
+  const { searchHits } = await import('../src/model.ts');
+  const list = nested({}, [['child', 'Task', true, 2]]);
+  const statuses = new Map([['parent', { completionUnread: true }]]);
+  const hit = () => searchHits(list, statuses, new Set(), new Map(), 'parent', { items: [], hasMore: false }, 'Loose', 20).hits[0];
+  assert.equal(hit().state, 'running');
+  assert.equal(hit().unread, true);
+  statuses.set('child', { running: true, pendingInteraction: { kind: 'question' } });
+  assert.equal(hit().state, 'input');
+  statuses.set('child', { running: false });
+  assert.equal(hit().state, 'idle');
+  assert.equal(hit().unread, true);
+});
+
 test('workspace grouping indexes rows instead of scanning all rows for every workspace', () => {
   let reads = 0;
   const rows = Array.from({ length: 1000 }, (_, index) => ({ ...row(`${index}`), get id() { reads++; return `${index}`; } }));

@@ -9,8 +9,9 @@ import type { MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots';
 import { GROUPINGS, GROUP_LABELS } from './grouping.js';
 import type { Grouping, GroupingPreferences, NativeView, NativeViewStore, ShortcutPosition } from './grouping.js';
-import { resolveRunningIcon, RUNNING_ICONS, RunningMark } from './running-icon.js';
-import type { RunningIcon } from './running-icon.js';
+import type { LocaleKey } from './locales.js';
+import { presetOf, resolveStatusIcons, STATUS_ICON_OPTIONS, STATUS_ICON_PRESET_NAMES, STATUS_ICON_STATES, StatusMark } from './status-icons.js';
+import type { StatusIconPreset, StatusIcons, StatusIconState } from './status-icons.js';
 
 type Translate = PropsLocale<'sidebar-plus'>['t'];
 
@@ -86,19 +87,21 @@ export interface SidebarSettingsInjected {
       getSnapshot(): GroupingPreferences;
       subscribe(listener: () => void): () => void;
     };
-    runningIcon: {
-      getSnapshot(): RunningIcon;
+    statusIcons: {
+      getSnapshot(): StatusIcons;
       subscribe(listener: () => void): () => void;
     };
   };
   setShortcut(position: ShortcutPosition, group: Grouping | null): void;
-  setRunningIcon(icon: RunningIcon): void;
+  setIconPreset(preset: StatusIconPreset): void;
+  setStatusIcon(state: StatusIconState, icon: string): void;
 }
 
-export function SidebarSettings({ t, useGroupingPreferences, setShortcut, useRunningIcon, setRunningIcon }:
+export function SidebarSettings({ t, useGroupingPreferences, setShortcut, useStatusIcons, setIconPreset, setStatusIcon }:
 PropsLocale<'sidebar-plus'> & InjectFace<SidebarSettingsInjected>): ReactElement {
   const shortcuts = useGroupingPreferences(value => value.shortcuts);
-  const icon = useRunningIcon(resolveRunningIcon);
+  const icons = resolveStatusIcons(useStatusIcons(value => value));
+  const preset = presetOf(icons);
   const groupingSettings = h('fieldset', { className: 'dwt-settings-group' },
     h('legend', null, t('groupBy.shortcuts')),
     ([0, 1] as const).map(position => h('label', { key: position },
@@ -114,13 +117,23 @@ PropsLocale<'sidebar-plus'> & InjectFace<SidebarSettingsInjected>): ReactElement
       GROUPINGS.map(group => h('option', { key: group, value: group }, t(GROUP_LABELS[group])))))));
   const iconSettings = h('fieldset', { className: 'dwt-settings-group' },
     h('legend', null, t('settings.statusIcons')),
-    h('label', null, t('group.working'),
+    h('label', null, t('settings.iconPreset'),
+      h('select', {
+        value: preset,
+        'aria-label': t('settings.iconPreset'),
+        onChange: (event: ChangeEvent<HTMLSelectElement>) => {
+          const selected = STATUS_ICON_PRESET_NAMES.find(name => name === event.target.value);
+          if (selected) setIconPreset(selected);
+        },
+      }, STATUS_ICON_PRESET_NAMES.map(name => h('option', { key: name, value: name }, t(`settings.iconPreset.${name}`))),
+      preset === 'custom' ? h('option', { value: 'custom', disabled: true }, t('settings.iconPreset.custom')) : null)),
+    STATUS_ICON_STATES.map(state => h('label', { key: state }, t(`settings.${state}Icon`),
       h('span', { className: 'dwt-icon-setting' },
-        h(RunningMark, { icon }),
+        h(StatusMark, { state, icons }),
         h('select', {
-          value: icon,
-          'aria-label': t('settings.runningIcon'),
-          onChange: (event: ChangeEvent<HTMLSelectElement>) => setRunningIcon(resolveRunningIcon(event.target.value)),
-        }, RUNNING_ICONS.map(value => h('option', { key: value, value }, t(`settings.runningIcon.${value}`)))))));
+          value: icons[state],
+          'aria-label': t(`settings.${state}Icon`),
+          onChange: (event: ChangeEvent<HTMLSelectElement>) => setStatusIcon(state, event.target.value),
+        }, STATUS_ICON_OPTIONS[state].map(value => h('option', { key: value, value }, t(`settings.${state}Icon.${value}` as LocaleKey))))))));
   return h('div', { className: 'dwt-settings' }, groupingSettings, iconSettings);
 }

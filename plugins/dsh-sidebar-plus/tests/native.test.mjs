@@ -157,17 +157,40 @@ test('settings can replace, reorder, or hide the two grouping shortcuts', async 
   assert.ok(renderer.root.findAllByType('button').some(node => node.props['aria-label'] === 'viewOptions.label'));
 });
 
-test('settings offer all four working icons with a live preview', async t => {
+test('settings offer both presets and independent status icons with live previews', async t => {
   const { renderer } = await mountSidebar(t);
-  const control = () => renderer.root.findAllByType('select').find(node => node.props['aria-label'] === 'settings.runningIcon');
-  const mark = () => renderer.root.find(node => node.type === 'span' && node.props.className === 'dwt-running-mark');
-  assert.equal(control().props.value, 'pulse');
-  assert.deepEqual(control().findAllByType('option').map(node => node.props.value), ['pulse', 'native', 'ring', 'dots']);
-  for (const value of ['native', 'ring', 'dots', 'pulse']) {
-    await act(async () => control().props.onChange({ target: { value } }));
-    assert.equal(control().props.value, value);
-    assert.equal(mark().props['data-style'], value);
+  const control = name => renderer.root.findAllByType('select').find(node => node.props['aria-label'] === name);
+  const mark = state => renderer.root.find(node => node.type === 'span' && node.props.className === 'dwt-status-mark' && node.props['data-state'] === state);
+  const preset = () => control('settings.iconPreset').props.value;
+  const choose = (name, value) => act(async () => control(name).props.onChange({ target: { value } }));
+  const expectStyles = styles => {
+    for (const [state, value] of Object.entries(styles)) {
+      assert.equal(control('settings.' + state + 'Icon').props.value, value);
+      assert.equal(mark(state).props['data-style'], value);
+    }
+  };
+  const dot = { running: 'pulse', waiting: 'dot', done: 'dot', idle: 'empty' };
+  const rings = { running: 'ring', waiting: 'warning', done: 'check-circle', idle: 'empty' };
+  assert.equal(preset(), 'dots');
+  expectStyles(dot);
+  await choose('settings.iconPreset', 'rings');
+  assert.equal(preset(), 'rings');
+  expectStyles(rings);
+  for (const [state, styles] of Object.entries({
+    running: ['native', 'dots', 'pulse', 'ring'],
+    waiting: ['dot', 'halo', 'bubble', 'pause', 'warning'],
+    done: ['dot', 'check', 'check-circle'],
+    idle: ['hollow', 'dash', 'empty'],
+  })) {
+    assert.deepEqual(new Set(control('settings.' + state + 'Icon').findAllByType('option').map(node => node.props.value)), new Set(styles));
+    for (const value of styles) {
+      await choose('settings.' + state + 'Icon', value);
+      assert.equal(mark(state).props['data-style'], value);
+      assert.equal(preset(), value === rings[state] ? 'rings' : 'custom');
+    }
   }
+  await choose('settings.iconPreset', 'dots');
+  expectStyles(dot);
 });
 
 test('native Workspaces receives the sidebar shell scroll hook when the host provides it', async t => {

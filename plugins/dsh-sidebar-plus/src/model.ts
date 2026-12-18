@@ -15,9 +15,8 @@ export const PINNED_ACCOUNT = '__pinned__';
 export type PendingKind = 'approval' | 'plan-review' | 'question';
 export type RowState = 'idle' | 'running' | 'input';
 /**
- * One nested subagent row. Only an active child carries a mark; a stopped one
- * is identified by the absence of the loader, so completion never competes with
- * the Session marks for the same green.
+ * One nested subagent row. A stopped child uses the idle mark; completion
+ * unread belongs to the top-level Session.
  */
 export type ChildState = 'ongoing' | 'input' | 'idle';
 export type TabId = 'workspaces' | 'status';
@@ -35,6 +34,7 @@ export interface SearchHit {
   /** The Workspace it is accounted to, or the loose-Session label. */
   readonly workspace: string;
   readonly state: RowState;
+  readonly unread: boolean;
   readonly snippet?: string;
   readonly archived: boolean;
 }
@@ -195,9 +195,10 @@ export function rowStateOf(
   id: SessionId,
   fallbackRunning: boolean,
   childRunning = false,
+  childPending?: PendingKind,
 ): { readonly state: RowState; readonly pending?: PendingKind } {
   const status = statuses.get(id);
-  const pending = pendingKind(status?.pendingInteraction?.kind);
+  const pending = pendingKind(status?.pendingInteraction?.kind) ?? childPending;
   if (pending !== undefined) {
     return { state: 'input', pending };
   }
@@ -234,9 +235,7 @@ export function topRows(
     const activeJobs = children.reduce((count, child) => count + countActiveJobs(jobs, child.openable), countActiveJobs(jobs, id));
     const childRunning = runningSubagents > 0;
     const childPending = children.find(child => child.pending !== undefined)?.pending;
-    const own = rowStateOf(statuses, id, summary.running, childRunning);
-    const pending = own.pending ?? childPending;
-    const state = pending === undefined ? own.state : 'input';
+    const { state, pending } = rowStateOf(statuses, id, summary.running, childRunning, childPending);
     rows.push({
       id,
       title: summary.displayTitle,
@@ -485,12 +484,15 @@ export function searchHits(
     if (summary === undefined || (archiveFilter !== 'show' && isArchived !== (archiveFilter === 'only'))) {
       return;
     }
-    const { state } = rowStateOf(statuses, id, summary.running);
+    const children = subagentChildren(list, statuses, id);
+    const { state } = rowStateOf(statuses, id, summary.running,
+      children.some(child => child.state === 'ongoing'), children.find(child => child.pending !== undefined)?.pending);
     found.push({
       id,
       title: summary.displayTitle,
       workspace: workspaceTitles.get(id) ?? ungroupedTitle,
       state,
+      unread: statuses.get(id)?.completionUnread === true,
       ...snippet === undefined ? {} : { snippet },
       archived: isArchived,
     });

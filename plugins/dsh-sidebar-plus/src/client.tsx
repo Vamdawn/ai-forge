@@ -10,7 +10,7 @@ import {
   IconFolderCloseRegular, IconFolderOpenRegular,
   IconNewChatOutlineRegular, IconPinFillRegular, IconPinOutlineRegular,
   IconProjectAddOutlineRegular, IconSearchOutlineRegular, IconTrashOutlineRegular,
-  IconUnarchiveOutlineRegular, IconWarningOutlineRegular, Menu, MenuItemButton, Modal, StateDot, Tooltip,
+  IconUnarchiveOutlineRegular, Menu, MenuItemButton, Modal, Tooltip,
   relativeTime as nativeRelativeTime,
 } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { Context } from '@deepseek-ai/cordis';
@@ -34,8 +34,8 @@ import { createMirror, createNativeBrowser, NATIVE_SLOT } from './mirror.js';
 import { createViewStore } from './store.js';
 import { CSS } from './styles.js';
 import { AnimatedList } from './motion.js';
-import { DEFAULT_RUNNING_ICON, resolveRunningIcon, RunningIconContext, RunningMark } from './running-icon.js';
-import type { RunningIcon } from './running-icon.js';
+import { DEFAULT_STATUS_ICONS, resolveStatusIcons, STATUS_ICON_PRESETS, StatusIconContext, StatusMark } from './status-icons.js';
+import type { StatusIcons, StatusIconState } from './status-icons.js';
 import { PINNED_ACCOUNT, UNGROUPED_ACCOUNT, relativeTime, topRows, mainSessionId, workspaceGroups, statusGroups, layoutKeys, searchHits } from './model.js';
 import type { ActivityChild, ContentHits, Group, Row, RowState, SearchHit, TabId } from './model.js';
 import type { ViewStoreHandle } from './store.js';
@@ -95,7 +95,7 @@ interface Injected {
     nativeView: { getSnapshot(): NativeView | null; subscribe(listener: () => void): () => void };
     nativeSessionRow: HostObservable<NativeSessionRow>;
     groupingPreferences: SidebarSettingsInjected['hooks']['groupingPreferences'];
-    runningIcon: SidebarSettingsInjected['hooks']['runningIcon'];
+    statusIcons: SidebarSettingsInjected['hooks']['statusIcons'];
     addRequest: { getSnapshot(): number; subscribe(listener: () => void): () => void };
     shortcuts: WorkspaceBrowserInjected['hooks']['shortcuts'];
     /** Monotonic counter forwarded from the host's search command. */
@@ -170,11 +170,9 @@ function createdLabel(createdAt: string, t: Props['t']): string {
   return t('card.created', { time: `${date} ${pad(at.getHours())}:${pad(at.getMinutes())}` });
 }
 
-/** One attention mark shared by session, nested, and search rows. Idle stays quiet. */
-function SessionMark({ state, unread = false }: { readonly state: RowState; readonly unread?: boolean }): ReactElement | null {
-  if (state === 'input') return h(IconWarningOutlineRegular, { className: 'dwt-input-mark', size: 14 });
-  if (state === 'running') return h(RunningMark, {});
-  return unread ? h('span', { className: 'dwt-unread-dot', 'aria-hidden': true }) : null;
+/** Human requests and active turns take precedence over unread completions. */
+function SessionMark({ state, unread = false }: { readonly state: RowState; readonly unread?: boolean }): ReactElement {
+  return h(StatusMark, { state: state === 'input' ? 'waiting' : state === 'running' ? 'running' : unread ? 'done' : 'idle' });
 }
 
 /** The nested subagent layer, newest first; active children retain their own mark and time. */
@@ -219,15 +217,15 @@ const PENDING_LABELS = {
 function StatusHoverContent({ row, time, home, renderSlot, t }: {
   row: Row; time: string; home: string | undefined; renderSlot: Props['renderSlot']; t: Props['t'];
 }): ReactElement {
-  const statuses: { state: 'warning' | 'ongoing' | 'done' | 'idle'; label: string }[] = [];
+  const statuses: { state: StatusIconState; label: string }[] = [];
   if (row.pending !== undefined) {
-    statuses.push({ state: 'warning', label: t(PENDING_LABELS[row.pending].full) });
+    statuses.push({ state: 'waiting', label: t(PENDING_LABELS[row.pending].full) });
   } else if (row.selfRunning) {
-    statuses.push({ state: 'ongoing', label: t('status.running') });
+    statuses.push({ state: 'running', label: t('status.running') });
   }
   if (row.runningSubagents > 0) {
     statuses.push({
-      state: 'ongoing',
+      state: 'running',
       label: t(row.runningSubagents === 1 ? 'status.subagents.one' : 'status.subagents.other', { n: row.runningSubagents }),
     });
   }
@@ -236,7 +234,7 @@ function StatusHoverContent({ row, time, home, renderSlot, t }: {
   }
   if (row.activeJobs > 0) {
     statuses.push({
-      state: 'ongoing',
+      state: 'running',
       label: t(row.activeJobs === 1 ? 'status.jobs.one' : 'status.jobs.other', { n: row.activeJobs }),
     });
   }
@@ -250,7 +248,7 @@ function StatusHoverContent({ row, time, home, renderSlot, t }: {
     h('div', { className: 'dwt-session-preview-time' }, time),
     renderSlot(ROW_HOVER_SLOT, { sessionId: row.id }),
     statuses.map(({ state, label }) => h('div', { key: label, className: 'dwt-session-preview-status' },
-      state === 'ongoing' ? h(RunningMark, {}) : h(StateDot, { state }), h('span', null, label))));
+      h(StatusMark, { state }), h('span', null, label))));
 }
 
 // Workspaces reveals titles at 30px/s and ignores the last few pixels of clipping.
@@ -384,8 +382,8 @@ function SessionRow(props: {
   /**
    * The one leading mark a Session row earns: something waiting on you,
    * something working — its own turn or a delegation it started — or a
-   * completion to look at. Every other row keeps the 16px cell empty, so the
-   * titles stay on one column without a colour that means two things.
+   * completion to look at. Idle rows use the configured idle mark and every
+   * row reserves the same 16px cell.
    */
   const anchor = h('div', {
       className: 'dwt-row',
@@ -885,7 +883,7 @@ function SearchHitRow(props: {
     // The leading cell owns every row marker; an archived row keeps it blank
     // because the greyed row already carries that meaning.
     h('span', { className: 'dwt-hit-slot' },
-      openable ? h(SessionMark, { state: hit.state }) : null),
+      openable ? h(SessionMark, { state: hit.state, unread: hit.unread }) : null),
     h('span', { className: 'dwt-hit-title' }, hit.title),
     openable ? null : h('span', { className: 'dwt-hit-actions' },
       h(Tooltip, {
@@ -1079,7 +1077,7 @@ function WorkspaceTabs(props: Props): ReactElement {
     wide, expandSidebar, useSectionScroller, t, openSession, startSession, unarchiveSession, renderSlot,
     insertWorkspaceBefore,
     createWorkspace, searchSessions, useDirectoryFlow, useSearchRequest, useShortcuts, useNativeBrowser,
-    useNativeView, useGroupingPreferences, useRunningIcon, selectGrouping, setNativeOrder, setNativeArchiveFilter, useAddRequest,
+    useNativeView, useGroupingPreferences, useStatusIcons, selectGrouping, setNativeOrder, setNativeArchiveFilter, useAddRequest,
     renameWorkspace, deleteWorkspace,
     useSessions, useSessionStatus, useWorkspaces, useStore, actions, useJobs, watchJobRows,
   } = props;
@@ -1087,7 +1085,8 @@ function WorkspaceTabs(props: Props): ReactElement {
   const nativeView = useNativeView(value => value);
   const sectionScroller = useSectionScroller?.();
   const preferences = useGroupingPreferences(value => value);
-  const runningIcon = useRunningIcon(resolveRunningIcon);
+  const storedIcons = useStatusIcons(value => value);
+  const statusIcons = useMemo(() => resolveStatusIcons(storedIcons), [storedIcons]);
   const grouping = preferences.statusSelected ? 'status' : nativeView?.groupBy ?? 'workspace';
   const tab: TabId = grouping === 'status' ? 'status' : 'workspaces';
   const { useContextMenu = noContextMenu, useSessionAccess = allowLegacySessionAccess, useNativeSessionRow, renderFactorySlot } = props;
@@ -1489,7 +1488,7 @@ function WorkspaceTabs(props: Props): ReactElement {
   /** The Workspace of the hovered Session, whose facts the card prints. */
   const hoveredWorkspace = hover === null ? undefined : workspaceBySession.get(hover.row.id);
 
-  return h(RunningIconContext.Provider, { value: runningIcon }, h('div', { className: 'dwt-root' },
+  return h(StatusIconContext.Provider, { value: statusIcons }, h('div', { className: 'dwt-root' },
     h(Header, {
       grouping,
       shortcuts,
@@ -1617,8 +1616,12 @@ export function apply(ctx: Context): void {
   const groupingPreferences = createSnapshotStore<GroupingPreferences>({
     statusSelected: false, shortcuts: DEFAULT_SHORTCUTS,
   }, { persist: { name: 'dsh-sidebar-plus/grouping' } });
-  const runningIcon = createSnapshotStore<RunningIcon>(DEFAULT_RUNNING_ICON, {
+  // New profiles use the dot preset; the running-only preference seeds upgrades.
+  const previousRunningIcon = createSnapshotStore<StatusIcons['running']>(DEFAULT_STATUS_ICONS.running, {
     persist: { name: 'dsh-sidebar-plus/running-icon' },
+  }).getSnapshot();
+  const statusIcons = createSnapshotStore<StatusIcons>(resolveStatusIcons({ running: previousRunningIcon }), {
+    persist: { name: 'dsh-sidebar-plus/status-icons' },
   });
   const setShortcut: SidebarSettingsInjected['setShortcut'] = (position, group) => {
     const current = groupingPreferences.getSnapshot();
@@ -1749,7 +1752,10 @@ export function apply(ctx: Context): void {
     label: () => ctx.locale.bind(NS)('settings.sidebarPlus'),
     locale: NS,
     inject: (): SidebarSettingsInjected => ({
-      hooks: { groupingPreferences, runningIcon }, setShortcut, setRunningIcon: icon => runningIcon.set(icon),
+      hooks: { groupingPreferences, statusIcons },
+      setShortcut,
+      setIconPreset: preset => statusIcons.set(STATUS_ICON_PRESETS[preset]),
+      setStatusIcon: (state, icon) => statusIcons.set(resolveStatusIcons({ ...statusIcons.getSnapshot(), [state]: icon })),
     }),
   }, SidebarSettings));
 
@@ -1801,7 +1807,7 @@ export function apply(ctx: Context): void {
         },
         hooks: {
           jobs: ctx.jobs.state, directoryFlow: directoryFlowStore, nativeBrowser: nativeBrowserStore,
-          nativeView, nativeSessionRow, groupingPreferences, runningIcon, addRequest: addRequests, searchRequest: searchRequests,
+          nativeView, nativeSessionRow, groupingPreferences, statusIcons, addRequest: addRequests, searchRequest: searchRequests,
           shortcuts: ctx.shortcuts.catalog,
         },
       }),

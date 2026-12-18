@@ -71,7 +71,7 @@ async function mount(t, overrides = {}, setupSlots = () => {}, browser = {}) {
     useSearchRequest: () => useSource(injected.hooks.searchRequest),
     useAddRequest: () => useSource(injected.hooks.addRequest),
     useGroupingPreferences: () => useSource(injected.hooks.groupingPreferences),
-    useRunningIcon: selector => selector(useSource(injected.hooks.runningIcon)),
+    useStatusIcons: selector => selector(useSource(injected.hooks.statusIcons)),
     useNativeView: () => null,
     useNativeSessionRow: () => useSource(injected.hooks.nativeSessionRow),
     selectGrouping: injected.selectGrouping, setNativeOrder: injected.setNativeOrder,
@@ -91,6 +91,9 @@ async function mount(t, overrides = {}, setupSlots = () => {}, browser = {}) {
 }
 
 const findClass = (renderer, className) => renderer.root.findAll(node => node.props.className === className && typeof node.type === 'string');
+const statusMarks = (renderer, state) => findClass(renderer, 'dwt-status-mark').filter(node => node.props['data-state'] === state);
+const rowMarks = (renderer, state) => findClass(renderer, 'dwt-row-mark').flatMap(row =>
+  row.findAll(node => node.type === 'span' && node.props.className === 'dwt-status-mark' && node.props['data-state'] === state));
 
 test('Status reveals long titles at 30 pixels per second with fades on the clipped sides', async t => {
   const title = { clientWidth: 110, scrollWidth: 200, scrollLeft: 0, dataset: {} };
@@ -265,8 +268,9 @@ test('a nested row carries the loader only while it runs, plus its own time', as
   // Only the nested rows' own marks: the parent row carries the working
   // aggregate that this child gives it.
   assert.deepEqual(findClass(renderer, 'dwt-child').flatMap(row => row
-    .findAll(node => node.props.className === 'dwt-running-mark' && typeof node.type === 'string'))
-    .map(node => node.props['data-state']), ['ongoing']);
+    .findAll(node => node.props.className === 'dwt-status-mark' && typeof node.type === 'string'))
+    .map(node => node.props['data-state']), ['idle', 'running']);
+  assert.equal(rowMarks(renderer, 'idle')[0].children.length, 0);
   assert.deepEqual(findClass(renderer, 'dwt-child-time').map(node => node.children.join('')), ['time.day', 'time.day']);
 });
 
@@ -284,12 +288,10 @@ test('a Session row marks only what needs attention, keeping the leading cell', 
       ['wait', { pendingInteraction: { kind: 'question' } }],
     ]),
   });
-  assert.deepEqual(findClass(renderer, 'dwt-running-mark').map(node => node.props['data-state']),
-    ['ongoing']);
-  assert.equal(findClass(renderer, 'dwt-unread-dot').length, 1);
-  assert.equal(findClass(renderer, 'dwt-input-mark').length, 1);
-  assert.deepEqual(findClass(renderer, 'dwt-input-mark').map(node => node.props['data-icon']),
-    ['IconWarningOutlineRegular']);
+  assert.equal(rowMarks(renderer, 'running')[0].props['data-style'], 'pulse');
+  assert.equal(rowMarks(renderer, 'done')[0].props['data-style'], 'dot');
+  assert.equal(rowMarks(renderer, 'waiting')[0].props['data-style'], 'dot');
+  assert.equal(rowMarks(renderer, 'idle')[0].children.length, 0);
   assert.equal(findClass(renderer, 'dwt-row-mark').length, 4);
 });
 
@@ -310,13 +312,13 @@ test('Status uses plain headings, ignores saved collapse state and clears acknow
   assert.equal(findClass(renderer, 'dwt-group-header').length, 0);
   assert.equal(findClass(renderer, 'dwt-group-mark').length, 0);
   assert.equal(findClass(renderer, 'dwt-row').length, 5);
-  assert.equal(findClass(renderer, 'dwt-unread-dot').length, 1);
+  assert.equal(rowMarks(renderer, 'done').length, 1);
 
   unread = false;
   await update();
   assert.equal(headings().length, 4);
   assert.equal(findClass(renderer, 'dwt-row').length, 5);
-  assert.equal(findClass(renderer, 'dwt-unread-dot').length, 0);
+  assert.equal(rowMarks(renderer, 'done').length, 0);
 });
 
 test('the Working section has no icon, leaving the loader to the rows', async t => {
@@ -327,8 +329,8 @@ test('the Working section has no icon, leaving the loader to the rows', async t 
   act(() => findClass(renderer, 'dwt-tab')[1].props.onClick());
   assert.equal(findClass(renderer, 'dwt-group-mark').length, 0);
   const row = findClass(renderer, 'dwt-row-mark')[0];
-  assert.deepEqual(row.findAll(node => node.props.className === 'dwt-running-mark').map(node => node.props['data-state']),
-    ['ongoing']);
+  assert.deepEqual(row.findAll(node => node.props.className === 'dwt-status-mark').map(node => node.props['data-state']),
+    ['running']);
 });
 
 test('running icon defaults to pulse and changes across rows, hover cards and search', async t => {
@@ -341,24 +343,65 @@ test('running icon defaults to pulse and changes across rows, hover cards and se
   };
   const { renderer, settings } = await mount(t, overrides, undefined, { persisted });
   await openStatusTab(renderer);
-  const marks = () => findClass(renderer, 'dwt-running-mark');
+  const marks = () => statusMarks(renderer, 'running');
   assert.ok(marks().length >= 3, 'parent, child and hover card');
   assert.ok(marks().every(node => node.props['data-style'] === 'pulse'));
   for (const style of ['native', 'ring', 'dots', 'pulse']) {
-    await act(async () => settings.setRunningIcon(style));
+    await act(async () => settings.setStatusIcon('running', style));
     assert.ok(marks().every(node => node.props['data-style'] === style));
   }
-  await act(async () => settings.setRunningIcon('ring'));
+  await act(async () => settings.setStatusIcon('running', 'ring'));
   await act(async () => renderer.root.findAllByType('button').find(node => node.props['aria-label'] === 'search.open').props.onClick());
   await act(async () => findClass(renderer, 'dwt-search')[0].props.onChange({ target: { value: 'p' } }));
   assert.ok(findClass(renderer, 'dwt-hit').length > 0);
   assert.ok(marks().length > 0);
   assert.ok(marks().every(node => node.props['data-style'] === 'ring'));
   const restored = await mount(t, overrides, undefined, { persisted });
-  assert.ok(findClass(restored.renderer, 'dwt-running-mark').length > 0);
-  assert.ok(findClass(restored.renderer, 'dwt-running-mark').every(node => node.props['data-style'] === 'ring'));
-  await act(async () => restored.settings.setRunningIcon('unknown'));
-  assert.ok(findClass(restored.renderer, 'dwt-running-mark').every(node => node.props['data-style'] === 'pulse'));
+  assert.ok(statusMarks(restored.renderer, 'running').length > 0);
+  assert.ok(statusMarks(restored.renderer, 'running').every(node => node.props['data-style'] === 'ring'));
+  await act(async () => restored.settings.setStatusIcon('running', 'unknown'));
+  assert.ok(statusMarks(restored.renderer, 'running').every(node => node.props['data-style'] === 'pulse'));
+});
+
+test('presets and custom icons apply to every session state in rows, cards and search', async t => {
+  const ids = ['run', 'wait', 'done', 'idle'];
+  const persisted = new Map([['dsh-sidebar-plus/running-icon', 'native']]);
+  const overrides = {
+    useSessions: () => ({ ids, phase: 'ready', byId: Object.fromEntries(ids.map(id => [id, summary(id)])) }),
+    useWorkspaces: () => ({ items: [workspace('one', ids)], pinnedSessionIds: [], archivedSessionIds: [] }),
+    useSessionStatus: () => new Map([
+      ['run', { running: true }],
+      ['wait', { running: true, pendingInteraction: { kind: 'question' } }],
+      ['done', { completionUnread: true }],
+    ]),
+  };
+  const { renderer, settings } = await mount(t, overrides, undefined, { persisted });
+  await openStatusTab(renderer);
+  const expectStyles = (target, styles) => {
+    for (const [state, style] of Object.entries(styles)) {
+      const marks = statusMarks(target, state);
+      assert.ok(marks.length > 0, state);
+      assert.ok(marks.every(node => node.props['data-style'] === style), state);
+    }
+  };
+  expectStyles(renderer, { running: 'native', waiting: 'dot', done: 'dot', idle: 'empty' });
+  await act(async () => settings.setIconPreset('rings'));
+  expectStyles(renderer, { running: 'ring', waiting: 'warning', done: 'check-circle', idle: 'empty' });
+  await act(async () => settings.setStatusIcon('waiting', 'halo'));
+  await act(async () => settings.setStatusIcon('done', 'check'));
+  await act(async () => settings.setStatusIcon('idle', 'hollow'));
+  const custom = { running: 'ring', waiting: 'halo', done: 'check', idle: 'hollow' };
+  expectStyles(renderer, custom);
+  assert.ok(statusMarks(renderer, 'waiting').every(node =>
+    node.findAllByType('circle').some(circle => circle.props.className === 'dwt-waiting-halo')));
+  await act(async () => renderer.root.findAllByType('button').find(node => node.props['aria-label'] === 'search.open').props.onClick());
+  await act(async () => findClass(renderer, 'dwt-search')[0].props.onChange({ target: { value: 'one' } }));
+  assert.equal(findClass(renderer, 'dwt-hit').length, 4);
+  expectStyles(renderer, custom);
+  const restored = await mount(t, overrides, undefined, { persisted });
+  expectStyles(restored.renderer, custom);
+  await act(async () => restored.settings.setIconPreset('dots'));
+  expectStyles(restored.renderer, { running: 'pulse', waiting: 'dot', done: 'dot', idle: 'empty' });
 });
 
 test('the hover card prints the Workspace the Session is accounted to', async t => {
@@ -454,7 +497,7 @@ test('the blank New Session row carries no mark', async t => {
   });
   assert.equal(findClass(renderer, 'dwt-row').length, 1);
   assert.equal(findClass(renderer, 'dwt-state-dot').length, 0);
-  assert.equal(findClass(renderer, 'dwt-running-mark').length, 0);
+  assert.equal(findClass(renderer, 'dwt-status-mark').length, 0);
   assert.equal(findClass(renderer, 'dwt-row-mark').length, 1);
 });
 
@@ -782,13 +825,13 @@ test('Status shows completion and clears the unread mark while a background job 
   status = { running: false, completionUnread: true };
   await update();
   assert.deepEqual(heading(), ['group.done']);
-  assert.equal(findClass(renderer, 'dwt-unread-dot').length, 1);
+  assert.equal(rowMarks(renderer, 'done').length, 1);
   assert.deepEqual(previewStatuses(), ['status.completed', 'status.jobs.one']);
 
   status = { running: false, completionUnread: false };
   await update();
   assert.deepEqual(heading(), ['group.idle']);
-  assert.equal(findClass(renderer, 'dwt-unread-dot').length, 0);
+  assert.equal(rowMarks(renderer, 'done').length, 0);
   assert.deepEqual(previewStatuses(), ['status.idle', 'status.jobs.one']);
 
   jobs = { rows: { a: [{ owner: 'a', status: 'completed' }] }, observed: {} };

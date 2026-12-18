@@ -8,7 +8,7 @@ All notable changes to this asset are documented in this file. The format follow
 
 ### Added
 
-- Choose from four working status icons in Sidebar Plus settings, with a live preview and a blue pulsing dot as the default. The saved choice applies to Sidebar Plus session rows and hover cards.
+- Choose Dot style (default) or Ring icon style for the four session states, or customize them independently with live previews and saved choices. Waiting includes an orange solid dot and an orange dot with a static ring. Sidebar Plus rows, search results, and hover cards share the selection.
 
 ## [0.8.4] - 2026-12-16
 

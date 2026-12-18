@@ -6,7 +6,12 @@ export type LocaleKey =
   | 'archive.label' | 'archive.default' | 'archive.show' | 'archive.only'
   | 'settings.sidebarPlus' | 'settings.first' | 'settings.second' | 'settings.none'
   | 'settings.statusIcons' | 'settings.runningIcon'
+  | 'settings.iconPreset' | `settings.iconPreset.${'dots' | 'rings' | 'custom'}`
+  | 'settings.waitingIcon' | 'settings.doneIcon' | 'settings.idleIcon'
   | `settings.runningIcon.${'pulse' | 'native' | 'ring' | 'dots'}`
+  | `settings.waitingIcon.${'dot' | 'halo' | 'warning' | 'bubble' | 'pause'}`
+  | `settings.doneIcon.${'dot' | 'check-circle' | 'check'}`
+  | `settings.idleIcon.${'empty' | 'hollow' | 'dash'}`
   | 'group.waiting' | 'group.working' | 'group.done' | 'group.idle' | 'group.pinned'
   | 'ungrouped' | 'empty' | 'emptyHint' | 'loading'
   | 'pending.approval' | 'pending.planReview' | 'pending.question'
@@ -46,11 +51,29 @@ export const DICTIONARIES = {
     'settings.second': '第二项',
     'settings.none': '不显示',
     'settings.statusIcons': '状态图标',
+    'settings.iconPreset': '图标风格',
+    'settings.iconPreset.dots': '圆点风格',
+    'settings.iconPreset.rings': '环形图标风格',
+    'settings.iconPreset.custom': '自定义',
     'settings.runningIcon': '进行中图标',
     'settings.runningIcon.pulse': '蓝色脉冲圆点',
     'settings.runningIcon.native': '原生灰色伸缩环',
     'settings.runningIcon.ring': '蓝色开口圆环',
     'settings.runningIcon.dots': '三点节奏',
+    'settings.waitingIcon': '待输入图标',
+    'settings.waitingIcon.dot': '橙色实心圆点',
+    'settings.waitingIcon.halo': '橙色带静态外环圆点',
+    'settings.waitingIcon.warning': '橙色圆圈叹号',
+    'settings.waitingIcon.bubble': '橙色消息气泡',
+    'settings.waitingIcon.pause': '橙色暂停圆环',
+    'settings.doneIcon': '完成未读图标',
+    'settings.doneIcon.dot': '绿色实心圆点',
+    'settings.doneIcon.check-circle': '绿色圆圈对勾',
+    'settings.doneIcon.check': '绿色简单对勾',
+    'settings.idleIcon': '空闲图标',
+    'settings.idleIcon.empty': '留空',
+    'settings.idleIcon.hollow': '灰色空心圆点',
+    'settings.idleIcon.dash': '灰色短横线',
     'group.waiting': '待输入',
     'group.working': '进行中',
     'group.done': '已完成',
@@ -137,11 +160,29 @@ export const DICTIONARIES = {
     'settings.second': 'Second shortcut',
     'settings.none': 'Hide',
     'settings.statusIcons': 'Status icons',
+    'settings.iconPreset': 'Icon style',
+    'settings.iconPreset.dots': 'Dot style',
+    'settings.iconPreset.rings': 'Ring icon style',
+    'settings.iconPreset.custom': 'Custom',
     'settings.runningIcon': 'Working icon',
     'settings.runningIcon.pulse': 'Blue pulsing dot',
     'settings.runningIcon.native': 'Native gray spinner',
     'settings.runningIcon.ring': 'Blue open ring',
     'settings.runningIcon.dots': 'Rhythmic dots',
+    'settings.waitingIcon': 'Waiting icon',
+    'settings.waitingIcon.dot': 'Orange solid dot',
+    'settings.waitingIcon.halo': 'Orange dot with static ring',
+    'settings.waitingIcon.warning': 'Orange circled exclamation',
+    'settings.waitingIcon.bubble': 'Orange message bubble',
+    'settings.waitingIcon.pause': 'Orange pause circle',
+    'settings.doneIcon': 'Unseen completion icon',
+    'settings.doneIcon.dot': 'Green solid dot',
+    'settings.doneIcon.check-circle': 'Green circled check',
+    'settings.doneIcon.check': 'Green check',
+    'settings.idleIcon': 'Idle icon',
+    'settings.idleIcon.empty': 'Empty',
+    'settings.idleIcon.hollow': 'Gray hollow dot',
+    'settings.idleIcon.dash': 'Gray dash',
     'group.waiting': 'Waiting',
     'group.working': 'Working',
     'group.done': 'Done',
