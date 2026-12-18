@@ -22,6 +22,7 @@ This file is the global release index: every asset release appends one summary l
 - `dsh-sidebar-plus@0.8.2` (2026-12-14) — restores the compact More button in Status session rows on DeepSeek Harness Desktop 0.3.0-rc.1 → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
 - `dsh-sidebar-plus@0.8.3` (2026-12-16) — Show finished sessions with unseen results in Done as soon as the turn ends, even while background jobs continue. The hover card shows the active job count separately. → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
 - `dsh-sidebar-plus@0.8.4` (2026-12-16) — Expand the Cordis peer dependency range to include the `4.2.1` runtime bundled with DeepSeek Harness Desktop. → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
+- `dsh-sidebar-plus@0.9.0` (2026-12-18) — Choose Dot style (default) or Ring icon style for the four session states, or customize them independently with live previews and saved choices. Waiting includes an orange solid dot and an orange dot with a static ring. Sidebar Plus rows, search results, and hover cards share the selection. → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
 
 ## Repository milestones
 

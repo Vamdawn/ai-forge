@@ -6,6 +6,8 @@ All notable changes to this asset are documented in this file. The format follow
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-18
+
 ### Added
 
 - Choose Dot style (default) or Ring icon style for the four session states, or customize them independently with live previews and saved choices. Waiting includes an orange solid dot and an orange dot with a static ring. Sidebar Plus rows, search results, and hover cards share the selection.
