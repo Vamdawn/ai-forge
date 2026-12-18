@@ -157,6 +157,19 @@ test('settings can replace, reorder, or hide the two grouping shortcuts', async 
   assert.ok(renderer.root.findAllByType('button').some(node => node.props['aria-label'] === 'viewOptions.label'));
 });
 
+test('settings offer all four working icons with a live preview', async t => {
+  const { renderer } = await mountSidebar(t);
+  const control = () => renderer.root.findAllByType('select').find(node => node.props['aria-label'] === 'settings.runningIcon');
+  const mark = () => renderer.root.find(node => node.type === 'span' && node.props.className === 'dwt-running-mark');
+  assert.equal(control().props.value, 'pulse');
+  assert.deepEqual(control().findAllByType('option').map(node => node.props.value), ['pulse', 'native', 'ring', 'dots']);
+  for (const value of ['native', 'ring', 'dots', 'pulse']) {
+    await act(async () => control().props.onChange({ target: { value } }));
+    assert.equal(control().props.value, value);
+    assert.equal(mark().props['data-style'], value);
+  }
+});
+
 test('native Workspaces receives the sidebar shell scroll hook when the host provides it', async t => {
   const useSectionScroller = () => ({ bindScrollerRef() {} });
   const { renderer } = await mountSidebar(t, { useSectionScroller });

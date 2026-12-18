@@ -9,6 +9,8 @@ import type { MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives';
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots';
 import { GROUPINGS, GROUP_LABELS } from './grouping.js';
 import type { Grouping, GroupingPreferences, NativeView, NativeViewStore, ShortcutPosition } from './grouping.js';
+import { resolveRunningIcon, RUNNING_ICONS, RunningMark } from './running-icon.js';
+import type { RunningIcon } from './running-icon.js';
 
 type Translate = PropsLocale<'sidebar-plus'>['t'];
 
@@ -78,20 +80,26 @@ export function ViewOptions({ t, grouping, nativeView, onGrouping, setOrder, set
   });
 }
 
-export interface ShortcutSettingsInjected {
+export interface SidebarSettingsInjected {
   hooks: {
     groupingPreferences: {
       getSnapshot(): GroupingPreferences;
       subscribe(listener: () => void): () => void;
     };
+    runningIcon: {
+      getSnapshot(): RunningIcon;
+      subscribe(listener: () => void): () => void;
+    };
   };
   setShortcut(position: ShortcutPosition, group: Grouping | null): void;
+  setRunningIcon(icon: RunningIcon): void;
 }
 
-export function ShortcutSettings({ t, useGroupingPreferences, setShortcut }:
-PropsLocale<'sidebar-plus'> & InjectFace<ShortcutSettingsInjected>): ReactElement {
+export function SidebarSettings({ t, useGroupingPreferences, setShortcut, useRunningIcon, setRunningIcon }:
+PropsLocale<'sidebar-plus'> & InjectFace<SidebarSettingsInjected>): ReactElement {
   const shortcuts = useGroupingPreferences(value => value.shortcuts);
-  return h('fieldset', { className: 'dwt-shortcut-settings' },
+  const icon = useRunningIcon(resolveRunningIcon);
+  const groupingSettings = h('fieldset', { className: 'dwt-settings-group' },
     h('legend', null, t('groupBy.shortcuts')),
     ([0, 1] as const).map(position => h('label', { key: position },
       t(position === 0 ? 'settings.first' : 'settings.second'),
@@ -104,4 +112,15 @@ PropsLocale<'sidebar-plus'> & InjectFace<ShortcutSettingsInjected>): ReactElemen
       },
       h('option', { value: '' }, t('settings.none')),
       GROUPINGS.map(group => h('option', { key: group, value: group }, t(GROUP_LABELS[group])))))));
+  const iconSettings = h('fieldset', { className: 'dwt-settings-group' },
+    h('legend', null, t('settings.statusIcons')),
+    h('label', null, t('group.working'),
+      h('span', { className: 'dwt-icon-setting' },
+        h(RunningMark, { icon }),
+        h('select', {
+          value: icon,
+          'aria-label': t('settings.runningIcon'),
+          onChange: (event: ChangeEvent<HTMLSelectElement>) => setRunningIcon(resolveRunningIcon(event.target.value)),
+        }, RUNNING_ICONS.map(value => h('option', { key: value, value }, t(`settings.runningIcon.${value}`)))))));
+  return h('div', { className: 'dwt-settings' }, groupingSettings, iconSettings);
 }

@@ -5,6 +5,8 @@ export type LocaleKey =
   | 'viewOptions.label' | 'orderBy.label' | 'orderBy.manual' | 'orderBy.updated'
   | 'archive.label' | 'archive.default' | 'archive.show' | 'archive.only'
   | 'settings.sidebarPlus' | 'settings.first' | 'settings.second' | 'settings.none'
+  | 'settings.statusIcons' | 'settings.runningIcon'
+  | `settings.runningIcon.${'pulse' | 'native' | 'ring' | 'dots'}`
   | 'group.waiting' | 'group.working' | 'group.done' | 'group.idle' | 'group.pinned'
   | 'ungrouped' | 'empty' | 'emptyHint' | 'loading'
   | 'pending.approval' | 'pending.planReview' | 'pending.question'
@@ -43,6 +45,12 @@ export const DICTIONARIES = {
     'settings.first': '第一项',
     'settings.second': '第二项',
     'settings.none': '不显示',
+    'settings.statusIcons': '状态图标',
+    'settings.runningIcon': '进行中图标',
+    'settings.runningIcon.pulse': '蓝色脉冲圆点',
+    'settings.runningIcon.native': '原生灰色伸缩环',
+    'settings.runningIcon.ring': '蓝色开口圆环',
+    'settings.runningIcon.dots': '三点节奏',
     'group.waiting': '待输入',
     'group.working': '进行中',
     'group.done': '已完成',
@@ -128,6 +136,12 @@ export const DICTIONARIES = {
     'settings.first': 'First shortcut',
     'settings.second': 'Second shortcut',
     'settings.none': 'Hide',
+    'settings.statusIcons': 'Status icons',
+    'settings.runningIcon': 'Working icon',
+    'settings.runningIcon.pulse': 'Blue pulsing dot',
+    'settings.runningIcon.native': 'Native gray spinner',
+    'settings.runningIcon.ring': 'Blue open ring',
+    'settings.runningIcon.dots': 'Rhythmic dots',
     'group.waiting': 'Waiting',
     'group.working': 'Working',
     'group.done': 'Done',

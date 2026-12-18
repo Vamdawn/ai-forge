@@ -40,10 +40,12 @@ export const CSS = `
    the add affordance collapses and frees the room the field grows into. */
 .dwt-headactions { flex: none; display: flex; align-items: center; gap: 4px; max-width: 64px; opacity: 1; overflow: hidden; transition: max-width 180ms var(--ds-ease-in-out), opacity 120ms var(--ds-ease-in-out); }
 .dwt-headactions-hidden { max-width: 0; opacity: 0; visibility: hidden; pointer-events: none; }
-.dwt-shortcut-settings { margin: 0; padding: 0; border: 0; color: var(--dsw-alias-label-primary); font: var(--dsw-font-s-14); }
-.dwt-shortcut-settings legend { margin-bottom: 12px; font: var(--dsw-font-s-strong-14); }
-.dwt-shortcut-settings label { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 420px; margin-bottom: 8px; }
-.dwt-shortcut-settings select { min-width: 150px; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: inherit; font: inherit; }
+.dwt-settings-group { margin: 0; padding: 0; border: 0; color: var(--dsw-alias-label-primary); font: var(--dsw-font-s-14); }
+.dwt-settings-group legend { margin-bottom: 12px; font: var(--dsw-font-s-strong-14); }
+.dwt-settings-group label { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 420px; margin-bottom: 8px; }
+.dwt-settings-group select { min-width: 150px; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: inherit; font: inherit; }
+.dwt-settings { display: grid; gap: 20px; }
+.dwt-icon-setting { display: inline-flex; align-items: center; gap: 8px; }
 .dwt-body { position: relative; overflow-anchor: none; flex: 1; min-height: 0; overflow-y: auto; padding: 4px 6px 12px; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .dwt-body:has(> .dwt-group[data-status='true']) { padding-top: 0; }
 /* The scrollbar is a pointer affordance: drawn on hover, and the reserved
@@ -85,6 +87,19 @@ export const CSS = `
 .dwt-group-head[data-current='true'] .dwt-folder { color: var(--dsw-alias-state-business-primary); }
 .dwt-input-mark { color: var(--dsw-alias-state-warn-primary); }
 .dwt-unread-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--dsw-alias-state-success-primary); }
+.dwt-running-mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px; color: var(--dsw-alias-state-business-primary); }
+.dwt-running-arc { fill: none; stroke: currentColor; stroke-width: 2.7; stroke-linecap: round; stroke-dasharray: 43 60; transform-origin: center; animation: dwt-running-spin 1.8s linear infinite; }
+.dwt-running-halo { fill: none; stroke: currentColor; stroke-width: 1.5; transform-origin: center; animation: dwt-running-pulse 2s ease-out infinite; }
+.dwt-running-mark[data-style='dots'] circle { animation: dwt-running-dots 1.5s ease-in-out infinite; }
+.dwt-running-mark[data-style='dots'] circle:nth-child(2) { animation-delay: .2s; }
+.dwt-running-mark[data-style='dots'] circle:nth-child(3) { animation-delay: .4s; }
+@keyframes dwt-running-spin { to { transform: rotate(360deg); } }
+@keyframes dwt-running-pulse { 0% { transform: scale(.5); opacity: .8; } 80%, 100% { transform: scale(1); opacity: .25; } }
+@keyframes dwt-running-dots { 0%, 70%, 100% { opacity: .35; } 35% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .dwt-running-arc, .dwt-running-halo, .dwt-running-mark[data-style='dots'] circle { animation: none; }
+  .dwt-running-halo { opacity: .6; }
+}
 /* The section menu card: display rows first, then the actions. */
 .dwt-menu-head { display: flex; align-items: center; gap: 6px; padding: 4px 8px 6px; color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 600; }
 .dwt-menu-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

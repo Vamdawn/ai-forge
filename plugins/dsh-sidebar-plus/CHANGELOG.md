@@ -6,6 +6,10 @@ All notable changes to this asset are documented in this file. The format follow
 
 ## [Unreleased]
 
+### Added
+
+- Choose from four working status icons in Sidebar Plus settings, with a live preview and a blue pulsing dot as the default. The saved choice applies to Sidebar Plus session rows and hover cards.
+
 ## [0.8.4] - 2026-12-16
 
 ### Fixed

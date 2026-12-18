@@ -34,13 +34,15 @@ import { createMirror, createNativeBrowser, NATIVE_SLOT } from './mirror.js';
 import { createViewStore } from './store.js';
 import { CSS } from './styles.js';
 import { AnimatedList } from './motion.js';
+import { DEFAULT_RUNNING_ICON, resolveRunningIcon, RunningIconContext, RunningMark } from './running-icon.js';
+import type { RunningIcon } from './running-icon.js';
 import { PINNED_ACCOUNT, UNGROUPED_ACCOUNT, relativeTime, topRows, mainSessionId, workspaceGroups, statusGroups, layoutKeys, searchHits } from './model.js';
 import type { ActivityChild, ContentHits, Group, Row, RowState, SearchHit, TabId } from './model.js';
 import type { ViewStoreHandle } from './store.js';
 import { DEFAULT_SHORTCUTS, GROUP_LABELS, setGroupingShortcut } from './grouping.js';
 import type { Grouping, GroupingPreferences, NativeView, NativeViewStore } from './grouping.js';
-import { GROUP_ICONS, ShortcutSettings, ViewOptions } from './view-options.js';
-import type { ShortcutSettingsInjected } from './view-options.js';
+import { GROUP_ICONS, SidebarSettings, ViewOptions } from './view-options.js';
+import type { SidebarSettingsInjected } from './view-options.js';
 
 export const name = 'dsh-sidebar-plus-client';
 export const inject = ['slots', 'locale', 'uiWorkspace', 'workspaces', 'sessions', 'shortcuts', 'jobs'];
@@ -92,7 +94,8 @@ interface Injected {
     nativeBrowser: { getSnapshot(): boolean; subscribe(listener: () => void): () => void };
     nativeView: { getSnapshot(): NativeView | null; subscribe(listener: () => void): () => void };
     nativeSessionRow: HostObservable<NativeSessionRow>;
-    groupingPreferences: ShortcutSettingsInjected['hooks']['groupingPreferences'];
+    groupingPreferences: SidebarSettingsInjected['hooks']['groupingPreferences'];
+    runningIcon: SidebarSettingsInjected['hooks']['runningIcon'];
     addRequest: { getSnapshot(): number; subscribe(listener: () => void): () => void };
     shortcuts: WorkspaceBrowserInjected['hooks']['shortcuts'];
     /** Monotonic counter forwarded from the host's search command. */
@@ -170,7 +173,7 @@ function createdLabel(createdAt: string, t: Props['t']): string {
 /** One attention mark shared by session, nested, and search rows. Idle stays quiet. */
 function SessionMark({ state, unread = false }: { readonly state: RowState; readonly unread?: boolean }): ReactElement | null {
   if (state === 'input') return h(IconWarningOutlineRegular, { className: 'dwt-input-mark', size: 14 });
-  if (state === 'running') return h(StateDot, { state: 'ongoing' });
+  if (state === 'running') return h(RunningMark, {});
   return unread ? h('span', { className: 'dwt-unread-dot', 'aria-hidden': true }) : null;
 }
 
@@ -247,7 +250,7 @@ function StatusHoverContent({ row, time, home, renderSlot, t }: {
     h('div', { className: 'dwt-session-preview-time' }, time),
     renderSlot(ROW_HOVER_SLOT, { sessionId: row.id }),
     statuses.map(({ state, label }) => h('div', { key: label, className: 'dwt-session-preview-status' },
-      h(StateDot, { state }), h('span', null, label))));
+      state === 'ongoing' ? h(RunningMark, {}) : h(StateDot, { state }), h('span', null, label))));
 }
 
 // Workspaces reveals titles at 30px/s and ignores the last few pixels of clipping.
@@ -1076,7 +1079,7 @@ function WorkspaceTabs(props: Props): ReactElement {
     wide, expandSidebar, useSectionScroller, t, openSession, startSession, unarchiveSession, renderSlot,
     insertWorkspaceBefore,
     createWorkspace, searchSessions, useDirectoryFlow, useSearchRequest, useShortcuts, useNativeBrowser,
-    useNativeView, useGroupingPreferences, selectGrouping, setNativeOrder, setNativeArchiveFilter, useAddRequest,
+    useNativeView, useGroupingPreferences, useRunningIcon, selectGrouping, setNativeOrder, setNativeArchiveFilter, useAddRequest,
     renameWorkspace, deleteWorkspace,
     useSessions, useSessionStatus, useWorkspaces, useStore, actions, useJobs, watchJobRows,
   } = props;
@@ -1084,6 +1087,7 @@ function WorkspaceTabs(props: Props): ReactElement {
   const nativeView = useNativeView(value => value);
   const sectionScroller = useSectionScroller?.();
   const preferences = useGroupingPreferences(value => value);
+  const runningIcon = useRunningIcon(resolveRunningIcon);
   const grouping = preferences.statusSelected ? 'status' : nativeView?.groupBy ?? 'workspace';
   const tab: TabId = grouping === 'status' ? 'status' : 'workspaces';
   const { useContextMenu = noContextMenu, useSessionAccess = allowLegacySessionAccess, useNativeSessionRow, renderFactorySlot } = props;
@@ -1485,7 +1489,7 @@ function WorkspaceTabs(props: Props): ReactElement {
   /** The Workspace of the hovered Session, whose facts the card prints. */
   const hoveredWorkspace = hover === null ? undefined : workspaceBySession.get(hover.row.id);
 
-  return h('div', { className: 'dwt-root' },
+  return h(RunningIconContext.Provider, { value: runningIcon }, h('div', { className: 'dwt-root' },
     h(Header, {
       grouping,
       shortcuts,
@@ -1581,7 +1585,7 @@ function WorkspaceTabs(props: Props): ReactElement {
     // accounted to, which is the only creation time the client holds.
     hoveredWorkspace === undefined ? null : h('div', { className: 'dwt-card-path' }, hoveredWorkspace.path),
     hoveredWorkspace === undefined ? null : h('div', { className: 'dwt-card-created' },
-      createdLabel(hoveredWorkspace.createdAt, t))));
+      createdLabel(hoveredWorkspace.createdAt, t)))));
 }
 
 /**
@@ -1613,7 +1617,10 @@ export function apply(ctx: Context): void {
   const groupingPreferences = createSnapshotStore<GroupingPreferences>({
     statusSelected: false, shortcuts: DEFAULT_SHORTCUTS,
   }, { persist: { name: 'dsh-sidebar-plus/grouping' } });
-  const setShortcut: ShortcutSettingsInjected['setShortcut'] = (position, group) => {
+  const runningIcon = createSnapshotStore<RunningIcon>(DEFAULT_RUNNING_ICON, {
+    persist: { name: 'dsh-sidebar-plus/running-icon' },
+  });
+  const setShortcut: SidebarSettingsInjected['setShortcut'] = (position, group) => {
     const current = groupingPreferences.getSnapshot();
     groupingPreferences.set({ ...current, shortcuts: setGroupingShortcut(current.shortcuts, position, group) });
   };
@@ -1741,8 +1748,10 @@ export function apply(ctx: Context): void {
     order: 11,
     label: () => ctx.locale.bind(NS)('settings.sidebarPlus'),
     locale: NS,
-    inject: (): ShortcutSettingsInjected => ({ hooks: { groupingPreferences }, setShortcut }),
-  }, ShortcutSettings));
+    inject: (): SidebarSettingsInjected => ({
+      hooks: { groupingPreferences, runningIcon }, setShortcut, setRunningIcon: icon => runningIcon.set(icon),
+    }),
+  }, SidebarSettings));
 
   ctx.slots.inject('sidebar.workspaces', () => {
     const dispose = ctx.slots.register({
@@ -1792,7 +1801,7 @@ export function apply(ctx: Context): void {
         },
         hooks: {
           jobs: ctx.jobs.state, directoryFlow: directoryFlowStore, nativeBrowser: nativeBrowserStore,
-          nativeView, nativeSessionRow, groupingPreferences, addRequest: addRequests, searchRequest: searchRequests,
+          nativeView, nativeSessionRow, groupingPreferences, runningIcon, addRequest: addRequests, searchRequest: searchRequests,
           shortcuts: ctx.shortcuts.catalog,
         },
       }),

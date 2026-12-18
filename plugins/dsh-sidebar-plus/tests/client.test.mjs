@@ -28,10 +28,11 @@ const keyEvent = (target = {}) => ({ key: 'Enter', target, currentTarget: {}, pr
 async function mount(t, overrides = {}, setupSlots = () => {}, browser = {}) {
   let plugin;
   const cleanups = [];
-  const store = initial => {
-    let value = initial;
+  const store = (initial, options) => {
+    const key = options?.persist?.name;
+    let value = browser.persisted?.get(key) ?? initial;
     const listeners = new Set();
-    return { getSnapshot: () => value, set: next => { value = next; for (const listener of listeners) listener(); }, subscribe: listener => { listeners.add(listener); return () => listeners.delete(listener); } };
+    return { getSnapshot: () => value, set: next => { value = next; if (key) browser.persisted?.set(key, next); for (const listener of listeners) listener(); }, subscribe: listener => { listeners.add(listener); return () => listeners.delete(listener); } };
   };
   runInNewContext(source, {
     window: { __ModuleLoader__: { load: value => { plugin = value; } }, setTimeout, clearTimeout, ...browser.window },
@@ -70,6 +71,7 @@ async function mount(t, overrides = {}, setupSlots = () => {}, browser = {}) {
     useSearchRequest: () => useSource(injected.hooks.searchRequest),
     useAddRequest: () => useSource(injected.hooks.addRequest),
     useGroupingPreferences: () => useSource(injected.hooks.groupingPreferences),
+    useRunningIcon: selector => selector(useSource(injected.hooks.runningIcon)),
     useNativeView: () => null,
     useNativeSessionRow: () => useSource(injected.hooks.nativeSessionRow),
     selectGrouping: injected.selectGrouping, setNativeOrder: injected.setNativeOrder,
@@ -85,7 +87,7 @@ async function mount(t, overrides = {}, setupSlots = () => {}, browser = {}) {
   let renderer;
   await act(async () => { renderer = create(React.createElement(entry.component, props), { createNodeMock: browser.createNodeMock }); });
   t.after(() => { act(() => renderer.unmount()); cleanups.reverse().forEach(dispose => dispose?.()); });
-  return { renderer, props, update: async () => { await act(async () => renderer.update(React.createElement(entry.component, props))); } };
+  return { renderer, props, settings: slots.entriesOfSlot('settings.section')[0].inject(), update: async () => { await act(async () => renderer.update(React.createElement(entry.component, props))); } };
 }
 
 const findClass = (renderer, className) => renderer.root.findAll(node => node.props.className === className && typeof node.type === 'string');
@@ -263,7 +265,7 @@ test('a nested row carries the loader only while it runs, plus its own time', as
   // Only the nested rows' own marks: the parent row carries the working
   // aggregate that this child gives it.
   assert.deepEqual(findClass(renderer, 'dwt-child').flatMap(row => row
-    .findAll(node => node.props.className === 'dwt-state-dot' && typeof node.type === 'string'))
+    .findAll(node => node.props.className === 'dwt-running-mark' && typeof node.type === 'string'))
     .map(node => node.props['data-state']), ['ongoing']);
   assert.deepEqual(findClass(renderer, 'dwt-child-time').map(node => node.children.join('')), ['time.day', 'time.day']);
 });
@@ -282,7 +284,7 @@ test('a Session row marks only what needs attention, keeping the leading cell', 
       ['wait', { pendingInteraction: { kind: 'question' } }],
     ]),
   });
-  assert.deepEqual(findClass(renderer, 'dwt-state-dot').map(node => node.props['data-state']),
+  assert.deepEqual(findClass(renderer, 'dwt-running-mark').map(node => node.props['data-state']),
     ['ongoing']);
   assert.equal(findClass(renderer, 'dwt-unread-dot').length, 1);
   assert.equal(findClass(renderer, 'dwt-input-mark').length, 1);
@@ -325,8 +327,38 @@ test('the Working section has no icon, leaving the loader to the rows', async t 
   act(() => findClass(renderer, 'dwt-tab')[1].props.onClick());
   assert.equal(findClass(renderer, 'dwt-group-mark').length, 0);
   const row = findClass(renderer, 'dwt-row-mark')[0];
-  assert.deepEqual(row.findAll(node => node.props.className === 'dwt-state-dot').map(node => node.props['data-state']),
+  assert.deepEqual(row.findAll(node => node.props.className === 'dwt-running-mark').map(node => node.props['data-state']),
     ['ongoing']);
+});
+
+test('running icon defaults to pulse and changes across rows, hover cards and search', async t => {
+  const { list, workspaces } = nested([['c1', 'Running child', 100]]);
+  const persisted = new Map();
+  const overrides = {
+    useSessions: () => list,
+    useWorkspaces: () => workspaces,
+    useSessionStatus: () => new Map([['c1', { running: true }]]),
+  };
+  const { renderer, settings } = await mount(t, overrides, undefined, { persisted });
+  await openStatusTab(renderer);
+  const marks = () => findClass(renderer, 'dwt-running-mark');
+  assert.ok(marks().length >= 3, 'parent, child and hover card');
+  assert.ok(marks().every(node => node.props['data-style'] === 'pulse'));
+  for (const style of ['native', 'ring', 'dots', 'pulse']) {
+    await act(async () => settings.setRunningIcon(style));
+    assert.ok(marks().every(node => node.props['data-style'] === style));
+  }
+  await act(async () => settings.setRunningIcon('ring'));
+  await act(async () => renderer.root.findAllByType('button').find(node => node.props['aria-label'] === 'search.open').props.onClick());
+  await act(async () => findClass(renderer, 'dwt-search')[0].props.onChange({ target: { value: 'p' } }));
+  assert.ok(findClass(renderer, 'dwt-hit').length > 0);
+  assert.ok(marks().length > 0);
+  assert.ok(marks().every(node => node.props['data-style'] === 'ring'));
+  const restored = await mount(t, overrides, undefined, { persisted });
+  assert.ok(findClass(restored.renderer, 'dwt-running-mark').length > 0);
+  assert.ok(findClass(restored.renderer, 'dwt-running-mark').every(node => node.props['data-style'] === 'ring'));
+  await act(async () => restored.settings.setRunningIcon('unknown'));
+  assert.ok(findClass(restored.renderer, 'dwt-running-mark').every(node => node.props['data-style'] === 'pulse'));
 });
 
 test('the hover card prints the Workspace the Session is accounted to', async t => {
@@ -422,6 +454,7 @@ test('the blank New Session row carries no mark', async t => {
   });
   assert.equal(findClass(renderer, 'dwt-row').length, 1);
   assert.equal(findClass(renderer, 'dwt-state-dot').length, 0);
+  assert.equal(findClass(renderer, 'dwt-running-mark').length, 0);
   assert.equal(findClass(renderer, 'dwt-row-mark').length, 1);
 });
 
