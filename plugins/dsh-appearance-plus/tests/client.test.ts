@@ -177,7 +177,7 @@ test('settings apply fonts and background, keep the last good values, and fully 
 
   // A system family resolves by name without reading the font catalog.
   assert.equal(style.attached, true);
-  assert.match(active()['--dsw-font-family'].light, /^"LXGW Bright", -apple-system,/);
+  assert.equal(active()['--dsw-font-family'].light, '"LXGW Bright", var(--dsh-font-family-text-default)');
   assert.equal(active()['--dsw-font-family'].dark, active()['--dsw-font-family'].light);
   assert.deepEqual(active()['--dsw-alias-bg-base'], { light: 'transparent', dark: 'transparent' });
   assert.match(style.textContent, /url\("api\/file\?path=%2FUsers%2Ftest%2Fbg\.jpg"\) left top \/ auto repeat fixed/);
@@ -211,7 +211,7 @@ test('settings apply fonts and background, keep the last good values, and fully 
   assert.deepEqual(issues(), {});
   assert.equal(style.textContent, '');
   assert.equal(active()['--dsw-alias-bg-base'], undefined);
-  assert.match(active()['--ds-font-family-code'].light, /^"Fixture Mono", "SF Mono",/);
+  assert.equal(active()['--ds-font-family-code'].light, '"Fixture Mono", var(--dsh-font-family-code-default)');
   assert.deepEqual([...fonts].map(face => [face.family, face.source, face.descriptors]), [
     ['Fixture Mono', 'url("api/file?path=%2Ffonts%2FFixture%20Mono%20Bold.ttf")', { weight: '700', style: 'normal' }],
     ['Fixture Mono', 'url("api/file?path=%2Ffonts%2FFixtureMono-Italic.ttf")', { weight: '400', style: 'italic' }],

@@ -22,13 +22,9 @@ const DEFAULTS: AppearanceSettings = {
   uiFont: '', codeFont: '', fontDir: '', backgroundImage: '', backgroundFit: 'cover', overlayOpacity: 60,
 };
 // The selected family goes first; the host's shipped stacks remain as fallbacks.
-const UI_FALLBACK = '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", '
-  + '"Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif';
-const CODE_FALLBACK = '"SF Mono", "JetBrains Mono", "Fira Code", Consolas, "Liberation Mono", Menlo, Courier, '
-  + '"PingFang SC", "Microsoft YaHei"';
 const FONT_FIELDS = [
-  ['uiFont', '--dsw-font-family', UI_FALLBACK],
-  ['codeFont', '--ds-font-family-code', CODE_FALLBACK],
+  ['uiFont', '--dsw-font-family', 'var(--dsh-font-family-text-default)'],
+  ['codeFont', '--ds-font-family-code', 'var(--dsh-font-family-code-default)'],
 ] as const;
 // Clearing the window surfaces lets the body background show through. The
 // sidebar keeps a translucent fill so it stays distinct from the conversation.

@@ -6,7 +6,7 @@
 
 定制 DeepSeek Harness 的界面字体、代码字体与窗口背景图片。插件在官方设置面板中新增 **外观+** 页面（英文界面显示为 **Appearance Plus**），并把改动叠加在当前主题之上，因此内置的 Light、Dark 和 System 配色仍可正常使用。
 
-已在 DSH `0.2.0-rc.2` 上验证。它支持回环地址页面上的 Web UI，以及使用该 Web UI 的 Desktop 应用；TUI 没有设置面板。界面文案以官方中文（`zh`）和英文（`en`）两种语言提供。
+需要 DSH `^0.4.0-rc.1`。它支持回环地址页面上的 Web UI，以及使用该 Web UI 的 Desktop 应用；TUI 没有设置面板。界面文案以官方中文（`zh`）和英文（`en`）两种语言提供。
 
 ## 安装
 
@@ -16,7 +16,7 @@
 dsh plugin --profile desktop add @vamdawn/dsh-appearance-plus
 ```
 
-若使用 Web 的 `profile`，请改用 `--profile web`。包内已包含编译后的 JavaScript，使用方无需构建；它面向 Node.js 24 或更高版本，以及 `peerDependencies` 中声明的 DSH 版本。
+若使用 Web 的 `profile`，请改用 `--profile web`。包内已包含编译后的 JavaScript，使用方无需构建；它面向 Node.js 24 或更高版本，以及 `engines.dsh` 中声明的 DSH 版本。
 
 ### 从源码检出安装
 
@@ -76,7 +76,7 @@ Host 会校验每个值：超出范围的不透明度或未知的填充方式会
 
 ## 限制
 
-- 额外目录中的字体与背景图片通过 Host 已鉴权的 `GET /api/file` 路由加载，单个文件上限为 20 MiB；更大的文件会失败并显示当前语言的错误提示。已安装的系统字体按名称加载，不受影响。
+- 额外目录中的字体与背景图片通过 Host 已鉴权的 `GET /api/file` 路由加载。Host 默认将单个文件限制在 50 MiB 以内。已安装的系统字体按名称加载。
 - 背景引用的是原始图片。移动或删除该图片会在设置页显示错误，而最近一次可用的背景会保持不变，直到重新加载。
 - 为了显示图片，插件会把基础窗口表面设为透明，并把侧边栏设为半透明。自行绘制不透明填充的面板仍保持原样。
 - 路径指向运行 DSH Host 的机器。非回环地址的 Web 页面不受支持，也可能无法持久化设置，Host 的语言和主题偏好也是如此。

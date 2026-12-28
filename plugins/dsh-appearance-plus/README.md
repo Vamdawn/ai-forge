@@ -6,7 +6,7 @@ English | [简体中文](README.zh-CN.md)
 
 Customize the DeepSeek Harness interface font, code font, and window background image. The plugin adds an **Appearance Plus** page to the official settings panel and layers its changes over the active theme, so the built-in Light, Dark, and System palettes keep working.
 
-Validated with DSH `0.2.0-rc.2`. It supports the Web UI on loopback pages and the Desktop application that uses it; the TUI has no settings panel. Copy ships in the official Chinese (`zh`) and English (`en`) locales.
+Requires DSH `^0.4.0-rc.1`. It supports the Web UI on loopback pages and the Desktop application that uses it; the TUI has no settings panel. Copy ships in the official Chinese (`zh`) and English (`en`) locales.
 
 ## Install
 
@@ -16,7 +16,7 @@ Validated with DSH `0.2.0-rc.2`. It supports the Web UI on loopback pages and th
 dsh plugin --profile desktop add @vamdawn/dsh-appearance-plus
 ```
 
-Use `--profile web` for a Web profile. The package contains compiled JavaScript and needs no consumer-side build; it targets Node.js 24 or newer and the DSH versions declared in `peerDependencies`.
+Use `--profile web` for a Web profile. The package contains compiled JavaScript and needs no consumer-side build; it targets Node.js 24 or newer and the DSH versions declared in `engines.dsh`.
 
 ### From a source checkout
 
@@ -76,7 +76,7 @@ The Host validates every value: an out-of-range opacity or an unknown fit is rej
 
 ## Limitations
 
-- Extra-folder fonts and background images load through the host's authenticated `GET /api/file` route, which allows 20 MiB per file; larger files fail with a localized error. Installed system fonts load by name and are not affected.
+- Extra-folder fonts and background images load through the host's authenticated `GET /api/file` route. The host enforces a per-file limit of 50 MiB by default. Installed system fonts load by name.
 - The background references the original image. Moving or deleting it shows an error on the settings page while the last working background stays in place until reload.
 - To show the image, the plugin makes the base window surface transparent and the sidebar translucent. Panels that paint their own opaque fill keep it.
 - Paths refer to the machine running the DSH Host. Non-loopback Web pages are not supported and may not persist settings, as with the host's language and theme preferences.
