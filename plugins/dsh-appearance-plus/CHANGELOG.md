@@ -4,6 +4,8 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
 ### Changed
 
 - Support DSH `^0.4.0-rc.1` so the Host loads the Appearance Plus settings page and applies existing font and background preferences after the upgrade.
