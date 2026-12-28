@@ -24,6 +24,7 @@ This file is the global release index: every asset release appends one summary l
 - `dsh-sidebar-plus@0.8.4` (2026-12-16) — Expand the Cordis peer dependency range to include the `4.2.1` runtime bundled with DeepSeek Harness Desktop. → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
 - `dsh-sidebar-plus@0.9.0` (2026-12-18) — Choose Dot style (default) or Ring icon style for the four session states, or customize them independently with live previews and saved choices. Waiting includes an orange solid dot and an orange dot with a static ring. Sidebar Plus rows, search results, and hover cards share the selection. → [Details](plugins/dsh-sidebar-plus/CHANGELOG.md)
 - `dsh-appearance-plus@0.2.0` (2026-12-28) — Support DSH `^0.4.0-rc.1` so the Host loads the Appearance Plus settings page and applies existing font and background preferences after the upgrade. → [Details](plugins/dsh-appearance-plus/CHANGELOG.md)
+- `dsh-rename-session@0.2.0` (2026-12-28) — Support DSH `^0.4.0-rc.1` so the Host loads Rename from context and saves the generated title through the current session store. → [Details](plugins/dsh-rename-session/CHANGELOG.md)
 
 ## Repository milestones
 

@@ -24,6 +24,7 @@
 - `dsh-sidebar-plus@0.8.4` (2026-12-16) — 扩大 Cordis 的 peer 依赖范围，覆盖 DeepSeek Harness 桌面版内置的 `4.2.1` 运行时。 → [详情](plugins/dsh-sidebar-plus/CHANGELOG.zh-CN.md)
 - `dsh-sidebar-plus@0.9.0` (2026-12-18) — 四种会话状态均可选择圆点风格（默认）、环形图标风格，或独立配置，支持即时预览并保存。待输入新增橙色实心圆点及带静态外环的橙色圆点。Sidebar Plus 会话行、搜索结果和悬停卡片共用图标配置。 → [详情](plugins/dsh-sidebar-plus/CHANGELOG.zh-CN.md)
 - `dsh-appearance-plus@0.2.0` (2026-12-28) — 支持 DSH `^0.4.0-rc.1`，升级后 Host 可加载外观+设置页，并应用已有的字体与背景偏好。 → [详情](plugins/dsh-appearance-plus/CHANGELOG.zh-CN.md)
+- `dsh-rename-session@0.2.0` (2026-12-28) — 支持 DSH `^0.4.0-rc.1`，升级后 Host 可加载「根据上下文重命名」，并通过新版会话存储保存生成的标题。 → [详情](plugins/dsh-rename-session/CHANGELOG.zh-CN.md)
 
 ## Repository milestones
 
