@@ -6,7 +6,7 @@
 
 为 DeepSeek Harness 会话的“...”菜单添加 **根据上下文重命名**。该插件会合并当前对话中的用户与助手文本，使用会话最近一次请求所用的模型生成简洁名称，并将其保存为固定名称。
 
-已使用 DSH `0.2.0-rc.2` 验证。它支持 Web UI 以及使用该 UI 的 Desktop 应用；TUI 不提供此菜单。文案随官方中文（`zh`）与英文（`en`）语言包一起提供，切换 **Settings（设置）→ General（通用）→ Language（语言）** 后，菜单、进行中提示以及成功与错误提示会立即更新，无需重新加载。生成的名称遵循对话的主要语言，而非界面语言。
+需要 DSH `^0.4.0-rc.1`。它支持 Web UI 以及使用该 UI 的 Desktop 应用；TUI 不提供此菜单。文案随官方中文（`zh`）与英文（`en`）语言包一起提供，切换 **Settings（设置）→ General（通用）→ Language（语言）** 后，菜单、进行中提示以及成功与错误提示会立即更新，无需重新加载。生成的名称遵循对话的主要语言，而非界面语言。
 
 ## 安装
 
@@ -16,7 +16,7 @@
 dsh plugin --profile desktop add @vamdawn/dsh-rename-session
 ```
 
-Web `profile` 请使用 `--profile web`。该包内含已编译的 JavaScript，消费端无需构建；它面向 Node.js 24 或更高版本，以及 `peerDependencies` 中声明的 DSH 版本。
+Web `profile` 请使用 `--profile web`。该包内含已编译的 JavaScript，消费端无需构建；它面向 Node.js 24 或更高版本，以及 `engines.dsh` 中声明的 DSH 版本。
 
 ### 从源码检出安装
 

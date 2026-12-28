@@ -6,7 +6,7 @@ English | [简体中文](README.zh-CN.md)
 
 Adds **Rename from context** to the DeepSeek Harness session "..." menu. The plugin combines the user and assistant text of the current conversation, generates a concise title with the model of the session's latest request, and saves it as a pinned name.
 
-Validated with DSH `0.2.0-rc.2`. It supports the Web UI and the Desktop application that uses it; the TUI does not expose this menu. Copy ships in the official Chinese (`zh`) and English (`en`) locales, and switching **Settings → General → Language** updates the menu, the progress notice, and the success and error notices immediately without reloading. Generated titles follow the conversation's predominant language rather than the interface language.
+Requires DSH `^0.4.0-rc.1`. It supports the Web UI and the Desktop application that uses it; the TUI does not expose this menu. Copy ships in the official Chinese (`zh`) and English (`en`) locales, and switching **Settings → General → Language** updates the menu, the progress notice, and the success and error notices immediately without reloading. Generated titles follow the conversation's predominant language rather than the interface language.
 
 ## Install
 
@@ -16,7 +16,7 @@ Validated with DSH `0.2.0-rc.2`. It supports the Web UI and the Desktop applicat
 dsh plugin --profile desktop add @vamdawn/dsh-rename-session
 ```
 
-Use `--profile web` for a Web profile. The package contains compiled JavaScript and needs no consumer-side build; it targets Node.js 24 or newer and the DSH versions declared in `peerDependencies`.
+Use `--profile web` for a Web profile. The package contains compiled JavaScript and needs no consumer-side build; it targets Node.js 24 or newer and the DSH versions declared in `engines.dsh`.
 
 ### From a source checkout
 

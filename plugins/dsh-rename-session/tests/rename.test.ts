@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type {
   ContentBlock, FinishReason, GenerateOptions, Message, StreamChunk,
 } from '@deepseek-ai/dsh-llm/types';
+import type {} from '@deepseek-ai/dsh-session-title-llm';
 import type { RenameReason, RenameResult } from '../src/protocol.js';
 
 // The built JavaScript has no declarations. Keep the import boundary typed
@@ -45,6 +46,7 @@ function fixture({
 }: FixtureOptions = {}) {
   const calls: GenerateOptions[] = [];
   const renames: string[] = [];
+  const flushed: string[] = [];
   let title: TitleSnapshot = { title: '旧标题', eventSeq: 1 };
   const defaultMessages: FixtureMessage[] = [
     { role: 'system', content: [{ type: 'text', text: 'system instruction' }] },
@@ -65,7 +67,14 @@ function fixture({
   const disposers: Array<(() => void | Promise<void>) | void> = [];
   let handler: ((request: Request) => Promise<Response>) | undefined;
   const ctx = {
-    sessions: { get: (id: string) => id === session.id ? session : undefined },
+    sessions: {
+      get: (id: string) => id === session.id ? session : undefined,
+      flush: async (target: FixtureSession): Promise<boolean> => {
+        assert.equal(target, session);
+        flushed.push(title.title);
+        return true;
+      },
+    },
     sessionTitle: {
       get: () => title,
       rename: (target: FixtureSession, value: string): TitleSnapshot => {
@@ -86,7 +95,6 @@ function fixture({
         yield { type: 'finish', reason: finish };
       },
     },
-    parallel: async () => {},
     effect: (callback: () => (() => void | Promise<void>) | void) => {
       disposers.push(callback());
     },
@@ -96,11 +104,13 @@ function fixture({
     }) => {
       assert.equal(endpoint.path, '/api/dsh-rename-session');
       handler = endpoint.fetch;
+      return async () => { handler = undefined; };
     } } },
   };
   apply(ctx);
   return {
-    ctx, session, calls, renames,
+    ctx, session, calls, renames, flushed,
+    routeRegistered: () => handler !== undefined,
     request: async (
       payload: unknown = { sessionId: session.id },
       signal = new AbortController().signal,
@@ -137,6 +147,7 @@ test('reads user and assistant context, reuses the session model and saves a nor
   assert.ok(result.ok);
   assert.equal(result.value.title, '修复登录 超时');
   assert.deepEqual(subject.renames, ['修复登录 超时']);
+  assert.deepEqual(subject.flushed, ['修复登录 超时']);
   const call = subject.calls[0];
   assert.equal(call.provider, 'deepseek');
   assert.equal(call.model, 'deepseek-v4');
@@ -223,4 +234,5 @@ test('rejects duplicate requests and cancels pending work on plugin unload', asy
   await subject.dispose();
   assert.equal(failureCode(await pending), 'rename-session/cancelled');
   assert.equal(subject.renames.length, 0);
+  assert.equal(subject.routeRegistered(), false);
 });

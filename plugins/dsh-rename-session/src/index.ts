@@ -4,10 +4,12 @@ import type { Session } from '@deepseek-ai/dsh-session';
 import { SessionId } from '@deepseek-ai/dsh-session/types';
 // Load Cordis service type augmentations without adding runtime dependencies.
 import type {} from '@deepseek-ai/dsh-client-connection';
+import type {} from '@deepseek-ai/dsh-session-store';
 import type {} from '@deepseek-ai/dsh-session-title';
+import type {} from '@deepseek-ai/dsh-session-title-llm';
 import type { RenameReason, RenameResult, RenameValue } from './protocol.js';
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'dsh-rename-session': { kind: 'dsh-rename-session' };
   }
@@ -46,13 +48,13 @@ export function apply(ctx: Context): void {
     // Drain cancelled requests before Cordis unloads their service dependencies.
     await Promise.allSettled([...pending.values()]);
   });
-  ctx.connection.fetch.register({
+  ctx.effect(() => ctx.connection.fetch.register({
     path: '/api/dsh-rename-session',
     methods: ['POST'],
     requestBody: 'buffered',
     fetch: async request =>
       Response.json(await handle(await request.json(), request.signal)),
-  });
+  }));
 
   async function handle(payload: unknown, signal: AbortSignal): Promise<RenameResult> {
     try {
@@ -181,6 +183,6 @@ async function rename(ctx: Context, session: Session, signal: AbortSignal): Prom
   // Array.from counts Unicode code points, so the limit cannot split a surrogate pair.
   const accepted = ctx.sessionTitle.rename(
     session, Array.from(text).slice(0, MAX_TITLE_LENGTH).join(''));
-  await ctx.parallel('session/flush', session);
+  await ctx.sessions.flush(session);
   return { title: accepted.title };
 }

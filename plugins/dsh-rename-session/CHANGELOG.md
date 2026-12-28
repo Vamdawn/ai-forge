@@ -4,6 +4,10 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 ## [Unreleased]
 
+### Changed
+
+- Support DSH `^0.4.0-rc.1` so the Host loads Rename from context and saves the generated title through the current session store.
+
 ## [0.1.1] - 2026-11-17
 
 ### Added
