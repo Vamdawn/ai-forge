@@ -5,7 +5,7 @@ import json
 import os
 import re
 
-UPLOAD = "/v2/vamdawn/noticeflow/blobs/uploads/"
+BLOBS = "/v2/vamdawn/noticeflow/blobs/"
 
 
 def verify(actor, credential):
@@ -13,7 +13,10 @@ def verify(actor, credential):
     client = HTTPSConnection("ghcr.io", timeout=20)
 
     def request(method, path, authorization, expected):
-        client.request(method, path, headers={"Authorization": authorization})
+        headers = {"Authorization": authorization}
+        if method != "GET":
+            headers["Content-Length"] = "0"
+        client.request(method, path, headers=headers)
         reply = client.getresponse()
         body = reply.read()
         if reply.status != expected:
@@ -25,10 +28,11 @@ def verify(actor, credential):
         body, _ = request("GET", "/token?service=ghcr.io&scope=repository:vamdawn/noticeflow:pull,push",
                           f"Basic {basic}", 200)
         bearer = "Bearer " + json.loads(body)["token"]
-        _, location = request("POST", UPLOAD, bearer, 202)
-        # Only cancel the upload just opened, never a blob or an image manifest.
+        _, location = request("POST", BLOBS + "uploads/", bearer, 202)
+        # GHCR can return a singular /upload/ session for the plural /uploads/ endpoint.
+        # Use that exact path for cancellation, never a blob or an image manifest.
         path = (location or "").removeprefix("https://ghcr.io")
-        if not re.fullmatch(UPLOAD + r"[A-Za-z0-9_-]+(?:\?[^\s#]*)?", path):
+        if not re.fullmatch(BLOBS + r"uploads?/[A-Za-z0-9_-]+(?:\?[^\s#]*)?", path):
             raise RuntimeError("Unexpected GHCR upload location")
         request("DELETE", path, bearer, 204)
     finally:
