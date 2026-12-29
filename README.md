@@ -70,9 +70,9 @@ To use a rule template, copy its body into the consuming project's instruction f
 - [@vamdawn/dsh-rename-session](plugins/dsh-rename-session/README.md) — generate a DeepSeek Harness session name from the conversation context.
 - [@vamdawn/dsh-sidebar-plus](plugins/dsh-sidebar-plus/README.md) — a tabbed session sidebar for DeepSeek Harness: a Workspaces tab and a status-grouped Sessions tab, with search, pinned groups, and row actions.
 
-### MCP products
+### Independent MCP project
 
-- [noticeflow](mcp/noticeflow/README.md) — experimental remote MCP notification service with durable delivery and OAuth.
+- [Noticeflow](https://github.com/Vamdawn/noticeflow) sends notifications to WeCom and Feishu. Its source, documentation, issues and releases now live in its own repository.
 
 ## Versioning and releases
 
