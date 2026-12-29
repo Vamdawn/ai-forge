@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/*.test.ts",
+    "test": "tsx --test test/*.test.ts && python3 -m unittest discover -s test",
     "start": "node dist/main.js",
     "pretest": "npm rebuild better-sqlite3 fs-ext esbuild"
   },

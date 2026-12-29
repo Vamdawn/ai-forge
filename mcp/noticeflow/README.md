@@ -2,20 +2,28 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Noticeflow is an experimental remote MCP notification server for Node.js 24. Existing MCP hosts submit prepared notifications over Streamable HTTP and OAuth; a durable SQLite queue routes them to configured WeCom or Feishu group robots. Local automated checks cover both MCP protocol eras and OAuth flows. The Linux/arm64 Docker image has passed build, startup, runtime-configured healthcheck, and persistent restart checks. Codex CLI 0.155.1 has passed local HTTPS OAuth and real Agent submission checks with delivery disabled. Real Claude Code, ChatGPT, WeCom, and Feishu acceptance remain pending.
+Noticeflow is an experimental remote MCP notification server for Node.js 24. Existing MCP hosts submit prepared notifications over Streamable HTTP and OAuth; a durable SQLite queue routes them to configured WeCom or Feishu group robots. Local automated checks cover both MCP protocol eras and OAuth flows. CI exercises startup, database backup and persistent restart on both supported Linux architectures. Codex CLI 0.155.1 has passed local HTTPS OAuth and real Agent submission checks with delivery disabled. Real Claude Code, ChatGPT, WeCom, and Feishu acceptance remain pending.
 
 ## Install
 
-For Linux/amd64, download the archive and checksum from the desired [Noticeflow release](https://github.com/Vamdawn/ai-forge/releases?q=noticeflow) and follow the [verification steps](docs/deployment.md#use-a-published-bundle). Alternatively, build the server image from this checkout:
+Pull the same [public GHCR image](docs/deployment.md#use-ghcr) on Linux/amd64 and Linux/arm64. Docker selects the platform automatically.
+
+```sh
+IMAGE=ghcr.io/vamdawn/noticeflow:0.1.0
+docker pull "$IMAGE"
+```
+
+For offline use, [verify and load](docs/deployment.md#use-a-published-bundle) the matching [release archive](https://github.com/Vamdawn/ai-forge/releases?q=noticeflow) and set `IMAGE` to the image name in the bundle. The `0.1.0` archive is amd64 only. You can also build from source.
 
 ```sh
 cd mcp/noticeflow
-docker build -t noticeflow:local .
+IMAGE=noticeflow:local
+docker build -t "$IMAGE" .
 ```
 
 The image runs as the `node` user (UID 1000). Provision writable `/data` and `/backup` volumes and mount the configuration and data key read-only. Keep credentials outside the checkout. This asset is not published to npm.
 
-For existing Compose deployments, follow the [deployment procedure](docs/deployment.md): build a fixed commit, verify the bundle, back up, check the image-only configuration change, update one service, and verify or roll back. Keep machine-specific records under ignored `tmp/noticeflow/` or outside the repository.
+For existing Compose deployments, follow the [deployment procedure](docs/deployment.md): verify the pinned image or bundle, back up, check the image-only configuration change, update one service, and verify or roll back. Keep machine-specific records under ignored `tmp/noticeflow/` or outside the repository.
 
 ## Usage
 
@@ -28,7 +36,7 @@ docker run --rm --name noticeflow \
   -v /srv/noticeflow/backup:/backup \
   -v /srv/noticeflow/config.yaml:/run/noticeflow/config.yaml:ro \
   -v /srv/noticeflow/data-key:/run/noticeflow/data-key:ro \
-  noticeflow:local
+  "$IMAGE"
 ```
 
 Connect the host's generic MCP client to `${publicBaseUrl}/mcp`. On the authorization page, verify the administrator password, review the requesting application and notification permission, then allow or cancel the connection. Connection details show the service URL and validated callback. Password errors can be retried; expired requests must be restarted from the host. Then call `submit_notification` with `topic`, `title`, and `content`. `accepted` means the complete fanout is committed; delivery is asynchronous and repeated calls create distinct notifications. Only this tool is exposed. The server accepts both 2025 stateless handshakes and the 2026-07-28 protocol through the official SDK.
