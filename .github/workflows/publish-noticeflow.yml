@@ -1,0 +1,76 @@
+name: Publish Noticeflow
+run-name: Noticeflow ${{ inputs.version }} · ${{ inputs.publish && 'publish' || 'rehearse' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version in mcp/noticeflow/package.json (X.Y.Z)
+        required: true
+        type: string
+      publish:
+        description: Create an annotated tag and publish a GitHub Release
+        required: true
+        type: boolean
+        default: false
+
+permissions: {}
+concurrency:
+  group: noticeflow-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'Vamdawn/ai-forge' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/noticeflow-ci.yml
+    with:
+      version: ${{ inputs.version }}
+
+  rehearse:
+    needs: build
+    if: ${{ !inputs.publish }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: ${{ runner.temp }}/noticeflow-release
+          merge-multiple: true
+      - name: Verify the downloaded bundle without publishing
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          python3 mcp/noticeflow/scripts/publish-release.py \
+            "$VERSION" "$GITHUB_SHA" "$RUNNER_TEMP/noticeflow-release"
+
+  release:
+    needs: build
+    if: inputs.publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: ${{ runner.temp }}/noticeflow-release
+          merge-multiple: true
+      - name: Verify the commit, publish the tested files and confirm release integrity
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 mcp/noticeflow/scripts/publish-release.py \
+            "$VERSION" "$GITHUB_SHA" "$RUNNER_TEMP/noticeflow-release" --publish

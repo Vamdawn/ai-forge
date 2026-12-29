@@ -18,8 +18,10 @@ async function sha256(path: string) {
 
 async function main() {
   const [ref, platform, destination, ...extra] = process.argv.slice(2);
-  if (!ref || !platform || !destination || extra.length)
-    throw new Error("Usage: node mcp/noticeflow/scripts/build-image.ts COMMIT linux/amd64|linux/arm64 OUTPUT_DIRECTORY");
+  if (!ref || !platform || !destination ||
+      (extra.length && (extra.length !== 2 || extra[0] !== "--release-version")))
+    throw new Error("Usage: node mcp/noticeflow/scripts/build-image.ts COMMIT linux/amd64|linux/arm64 OUTPUT_DIRECTORY [--release-version X.Y.Z]");
+  const version = extra[1];
   if (!["linux/amd64", "linux/arm64"].includes(platform))
     throw new Error("UNSUPPORTED_PLATFORM");
   const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
@@ -30,6 +32,16 @@ async function main() {
     }).trim();
   } catch {
     throw new Error("INVALID_REVISION");
+  }
+  const committed = (path: string) => execFileSync("git", ["show", `${revision}:mcp/noticeflow/${path}`], { cwd: root });
+  if (version !== undefined) {
+    if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version))
+      throw new Error("INVALID_RELEASE_VERSION");
+    const pkg = JSON.parse(committed("package.json").toString());
+    const lock = JSON.parse(committed("package-lock.json").toString());
+    if (pkg.name !== "@vamdawn/noticeflow-server" || pkg.version !== version ||
+        lock.version !== version || lock.packages?.[""]?.version !== version)
+      throw new Error("RELEASE_VERSION_MISMATCH");
   }
   const missing = [];
   let ancestor = resolve(destination);
@@ -52,7 +64,7 @@ async function main() {
     execFileSync("tar", ["-xf", "-", "-C", context], { input: archive });
     mkdirSync(output, { recursive: true, mode: 0o700 });
     const architecture = platform.split("/")[1];
-    const image = `noticeflow:git-${revision}-${architecture}`;
+    const image = `noticeflow:${version ?? `git-${revision}`}-${architecture}`;
     execFileSync("docker", [
       "buildx", "build", "--platform", platform, "--tag", image,
       "--label", `org.opencontainers.image.revision=${revision}`, "--load", context,
@@ -68,12 +80,33 @@ async function main() {
     writeFileSync(join(output, "bundle.json"), JSON.stringify({
       revision, platform, image, buildImageId: built.Id,
       archive: "image.tar", sha256: await sha256(join(output, "image.tar")),
+      ...(version && { version, tag: `noticeflow@${version}` }),
     }, null, 2) + "\n", { mode: 0o600 });
+    const files = ["image.tar", "bundle.json"];
+    if (version) {
+      for (const path of ["config.example.yaml", "scripts/check-compose-update.py"]) {
+        writeFileSync(join(output, basename(path)), committed(path), { mode: 0o600 });
+        files.push(basename(path));
+      }
+    }
     const checksums = [];
-    for (const name of ["image.tar", "bundle.json"])
+    for (const name of files)
       checksums.push(`${await sha256(join(output, name))}  ${name}`);
     // This file marks a completed bundle. A failed build leaves no marker.
     writeFileSync(join(output, "SHA256SUMS"), checksums.join("\n") + "\n", { mode: 0o600 });
+    if (version) {
+      const name = `noticeflow-${version}-linux-${architecture}.tar.gz`;
+      try {
+        execFileSync("tar", ["-czf", name, ...files, "SHA256SUMS"], {
+          cwd: output, env: { ...process.env, COPYFILE_DISABLE: "1" },
+        });
+        writeFileSync(join(output, `noticeflow-${version}-SHA256SUMS.txt`),
+          `${await sha256(join(output, name))}  ${name}\n`, { mode: 0o600 });
+      } catch (error) {
+        rmSync(join(output, "SHA256SUMS"), { force: true });
+        throw error;
+      }
+    }
     console.log(`Bundle ready: ${output}\nCommit: ${revision}\nImage: ${image}`);
   } finally {
     rmSync(context, { recursive: true, force: true });

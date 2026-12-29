@@ -6,7 +6,7 @@ Noticeflow is an experimental remote MCP notification server for Node.js 24. Exi
 
 ## Install
 
-Build the server image from this checkout:
+For Linux/amd64, download the archive and checksum from the desired [Noticeflow release](https://github.com/Vamdawn/ai-forge/releases?q=noticeflow) and follow the [verification steps](docs/deployment.md#use-a-published-bundle). Alternatively, build the server image from this checkout:
 
 ```sh
 cd mcp/noticeflow

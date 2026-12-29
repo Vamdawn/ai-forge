@@ -4,6 +4,10 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 ## [Unreleased]
 
+### Added
+
+- The manual GitHub release workflow builds and tests the Linux/amd64 image, then verifies the uploaded offline bundle before publication. A rehearsal checks the build and artifact transfer without creating a tag or release.
+
 ## [0.1.0] - 2026-10-31
 
 ### Added

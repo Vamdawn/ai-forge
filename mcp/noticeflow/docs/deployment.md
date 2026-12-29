@@ -1,6 +1,28 @@
 # Noticeflow Deployment
 
-Use this procedure to update an existing single-instance Docker Compose deployment. It packages a chosen Git commit and replaces only the application image. First installation and database recovery are separate procedures; see the [README](../README.md) and [architecture](architecture.md).
+Use this procedure to update an existing single-instance Docker Compose deployment. Choose a verified release or build a specific Git commit, then replace only the application image. First installation and database recovery are separate procedures. See the [README](../README.md) and [architecture](architecture.md).
+
+## Use a published bundle
+
+Select the exact `noticeflow@X.Y.Z` [GitHub release](https://github.com/Vamdawn/ai-forge/releases?q=noticeflow). The Linux/amd64 archive contains a Docker image, a manifest, an example configuration, the Compose checker and inner checksums. Pin the expected commit and the archive SHA-256 in your deployment record. Compare both with the reviewed release. Run these commands from an empty directory on Linux, replacing the example version as needed.
+
+```sh
+version=0.1.0
+gh release download "noticeflow@$version" --repo Vamdawn/ai-forge \
+  --pattern "noticeflow-$version-linux-amd64.tar.gz" --pattern "noticeflow-$version-SHA256SUMS.txt"
+sha256sum -c "noticeflow-$version-SHA256SUMS.txt"
+tar -xzf "noticeflow-$version-linux-amd64.tar.gz"
+sha256sum -c SHA256SUMS
+cat bundle.json
+```
+
+Before extracting, also check the archive against your pinned hash. Confirm the manifest version, tag, commit and platform. For a new installation, load `image.tar` with `docker image load --input image.tar` and use the manifest's image name in the [run instructions](../README.md#usage). For upgrades, follow the preflight below, skip the local build and resume at server-side verification. Keep real configuration and deployment credentials outside public workflows.
+
+## Publish a bundle
+
+[Noticeflow CI](../../../.github/workflows/noticeflow-ci.yml) checks affected pull requests and pushes to `main`. It tests the source and the archived non-root Linux/amd64 container, including a backup and a persistent restart with outbound networking disabled. The [manual release workflow](../../../.github/workflows/publish-noticeflow.yml) reuses that job. Dispatch from `main` with the exact package version. Its default rehearsal verifies the transferred archive without creating a tag, publishing or deploying.
+
+For an authorized release, first commit the version, lockfile, both filed changelogs and both root index entries following the [release rules](../../../docs/versioning-and-release.md). Run **Publish Noticeflow** with `publish` enabled on that commit. It checks the current main tip, pushes an annotated tag, attaches the tested files to a draft, downloads both to verify their digests, then publishes. It never moves a tag or replaces an asset. If interrupted, inspect the tag and draft before retrying. A matching annotated tag can be reused. Remove only a confirmed incomplete draft before restarting, and preserve published versions.
 
 ## Deployment record
 

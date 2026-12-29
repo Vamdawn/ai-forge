@@ -6,7 +6,7 @@ Noticeflow 是基于 Node.js 24 的实验性远程 MCP 通知服务。现成 MCP
 
 ## Install
 
-从本仓库构建服务端镜像：
+Linux/amd64 用户可从目标 [Noticeflow 发行版](https://github.com/Vamdawn/ai-forge/releases?q=noticeflow)下载压缩包和校验和，按[验证步骤](docs/deployment.md#use-a-published-bundle)加载镜像。也可从本仓库构建服务端镜像：
 
 ```sh
 cd mcp/noticeflow
