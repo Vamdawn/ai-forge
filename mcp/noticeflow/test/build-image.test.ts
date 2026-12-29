@@ -20,12 +20,19 @@ function fixture() {
   git("init", "--quiet");
   for (const name of ["Dockerfile", ".dockerignore", "package.json", "package-lock.json", "tsconfig.json", "tsconfig.build.json", "src/main.ts"])
     writeFileSync(join(repo, "mcp/noticeflow", name), "committed source\n");
+  const pkg = { name: "@vamdawn/noticeflow-server", version: "1.2.3" };
+  writeFileSync(join(repo, "mcp/noticeflow/package.json"), JSON.stringify(pkg));
+  writeFileSync(join(repo, "mcp/noticeflow/package-lock.json"), JSON.stringify({ ...pkg, packages: { "": pkg } }));
+  mkdirSync(join(repo, "mcp/noticeflow/scripts"));
+  writeFileSync(join(repo, "mcp/noticeflow/scripts/check-compose-update.py"), "checked-in guard\n");
+  writeFileSync(join(repo, "mcp/noticeflow/config.example.yaml"), "checked-in example\n");
   mkdirSync(join(repo, "mcp/noticeflow/prototypes"));
   writeFileSync(join(repo, "mcp/noticeflow/prototypes/demo.html"), "prototype");
   writeFileSync(join(repo, "mcp/noticeflow/config.private.yaml"), "private deployment");
   git("add", ".");
   git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "commit", "--quiet", "-m", "fixture");
   const revision = git("rev-parse", "HEAD");
+  writeFileSync(join(repo, "mcp/noticeflow/config.example.yaml"), "local secret\n");
   writeFileSync(join(repo, "mcp/noticeflow/src/main.ts"), "uncommitted source\n");
   writeFileSync(join(repo, "mcp/noticeflow/src/untracked.ts"), "untracked source\n");
   const record = join(directory, "docker.json");
@@ -51,8 +58,8 @@ if (args[0] === 'buildx' && args[1] === 'build') {
 `, { mode: 0o755 });
   return {
     repo, output, record, revision,
-    run(ref = revision, platform = "linux/amd64", destination = output, extra: NodeJS.ProcessEnv = {}) {
-      return spawnSync(process.execPath, [script, ref, platform, destination], {
+    run(ref = revision, platform = "linux/amd64", destination = output, extra: NodeJS.ProcessEnv = {}, args: string[] = []) {
+      return spawnSync(process.execPath, [script, ref, platform, destination, ...args], {
         cwd: repo, encoding: "utf8",
         env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, NOTICEFLOW_TEST_RECORD: record, NOTICEFLOW_TEST_REVISION: revision, ...extra },
       });
@@ -60,6 +67,41 @@ if (args[0] === 'buildx' && args[1] === 'build') {
     dispose: () => rmSync(directory, { recursive: true, force: true }),
   };
 }
+
+test("published archives use the committed examples, a versioned image and both levels of checksums", (t) => {
+  const f = fixture();
+  t.after(f.dispose);
+  const result = f.run(f.revision, "linux/amd64", f.output, {}, ["--release-version", "1.2.3"]);
+  assert.equal(result.status, 0, result.stderr);
+  const name = "noticeflow-1.2.3-linux-amd64.tar.gz";
+  const archive = join(f.output, name);
+  const hash = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+  assert.equal(readFileSync(join(f.output, "noticeflow-1.2.3-SHA256SUMS.txt"), "utf8"), `${hash(readFileSync(archive))}  ${name}\n`);
+  const files = ["image.tar", "bundle.json", "config.example.yaml", "check-compose-update.py"];
+  assert.deepEqual(execFileSync("tar", ["-tzf", archive], { encoding: "utf8" }).trim().split("\n").sort(), [...files, "SHA256SUMS"].sort());
+  const read = (file: string) => execFileSync("tar", ["-xOzf", archive, file]);
+  const image = "noticeflow:1.2.3-amd64";
+  const build = JSON.parse(readFileSync(f.record, "utf8"));
+  assert.equal(build.args[build.args.indexOf("--tag") + 1], image);
+  assert.equal(read("config.example.yaml").toString(), "checked-in example\n");
+  assert.equal(read("check-compose-update.py").toString(), "checked-in guard\n");
+  assert.equal(read("SHA256SUMS").toString(), files.map(file => `${hash(read(file))}  ${file}\n`).join(""));
+  assert.deepEqual(JSON.parse(read("bundle.json").toString()), {
+    version: "1.2.3", tag: "noticeflow@1.2.3", revision: f.revision, platform: "linux/amd64", image,
+    archive: "image.tar", sha256: hash(read("image.tar")), buildImageId: "sha256:test-image",
+  });
+});
+
+test("publishing rejects a mismatched or unsafe version before building", (t) => {
+  const f = fixture();
+  t.after(f.dispose);
+  for (const version of ["1.2.4", "1.2.3/../../bad", "1.2.3-rc.1", "01.2.3"]) {
+    const result = f.run(f.revision, "linux/amd64", f.output, {}, ["--release-version", version]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /INVALID_RELEASE_VERSION|RELEASE_VERSION_MISMATCH/);
+  }
+  assert.throws(() => readFileSync(f.record));
+});
 
 test("image bundle uses the selected commit and only runtime build inputs, with revision and checksums", (t) => {
   const f = fixture();
