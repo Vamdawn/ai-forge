@@ -67,7 +67,10 @@ async function main() {
     const image = `noticeflow:${version ?? `git-${revision}`}-${architecture}`;
     execFileSync("docker", [
       "buildx", "build", "--platform", platform, "--tag", image,
-      "--label", `org.opencontainers.image.revision=${revision}`, "--load", context,
+      "--label", "org.opencontainers.image.source=https://github.com/Vamdawn/ai-forge",
+      "--label", `org.opencontainers.image.revision=${revision}`,
+      ...(version ? ["--label", `org.opencontainers.image.version=${version}`] : []),
+      "--load", context,
     ], { stdio: "inherit" });
     const built: {
       Id: string; Os: string; Architecture: string;
@@ -100,7 +103,9 @@ async function main() {
         execFileSync("tar", ["-czf", name, ...files, "SHA256SUMS"], {
           cwd: output, env: { ...process.env, COPYFILE_DISABLE: "1" },
         });
-        writeFileSync(join(output, `noticeflow-${version}-SHA256SUMS.txt`),
+        // Keep the one-line amd64 file compatible with existing offline installations.
+        const suffix = architecture === "amd64" ? "" : `-linux-${architecture}`;
+        writeFileSync(join(output, `noticeflow-${version}${suffix}-SHA256SUMS.txt`),
           `${await sha256(join(output, name))}  ${name}\n`, { mode: 0o600 });
       } catch (error) {
         rmSync(join(output, "SHA256SUMS"), { force: true });

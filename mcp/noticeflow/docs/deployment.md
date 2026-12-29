@@ -2,27 +2,50 @@
 
 Use this procedure to update an existing single-instance Docker Compose deployment. Choose a verified release or build a specific Git commit, then replace only the application image. First installation and database recovery are separate procedures. See the [README](../README.md) and [architecture](architecture.md).
 
+## Use GHCR
+
+Docker automatically selects `linux/amd64` or `linux/arm64` for the public image. Use a full version such as `ghcr.io/vamdawn/noticeflow:0.1.0`. For production, compare the index digest with the reviewed **Publish Noticeflow** run, record it alongside the annotated tag's commit, and set `INDEX_DIGEST` to that `sha256:…` value. No registry login is needed.
+
+```sh
+image=ghcr.io/vamdawn/noticeflow
+docker buildx imagetools inspect "$image:0.1.0"
+IMAGE_REFERENCE="$image@${INDEX_DIGEST:?set the reviewed OCI index digest}"
+docker pull "$IMAGE_REFERENCE"
+docker image inspect --format \
+  '{{index .Config.Labels "org.opencontainers.image.revision"}} {{.Os}}/{{.Architecture}} {{.Id}}' \
+  "$IMAGE_REFERENCE"
+```
+
+Require the expected revision and platform. For upgrades, complete the preflight below, preserve the old image for rollback, then continue at [Back up and prepare](#back-up-and-prepare) with this digest reference. Use `mcp/noticeflow/scripts/check-compose-update.py` from the reviewed checkout.
+
 ## Use a published bundle
 
-Select the exact `noticeflow@X.Y.Z` [GitHub release](https://github.com/Vamdawn/ai-forge/releases?q=noticeflow). The Linux/amd64 archive contains a Docker image, a manifest, an example configuration, the Compose checker and inner checksums. Pin the expected commit and the archive SHA-256 in your deployment record. Compare both with the reviewed release. Run these commands from an empty directory on Linux, replacing the example version as needed.
+Select the exact `noticeflow@X.Y.Z` [GitHub release](https://github.com/Vamdawn/ai-forge/releases?q=noticeflow). Each archive contains a Docker image, a manifest, an example configuration, the Compose checker and inner checksums. The first release (`0.1.0`) has only an amd64 archive. Subsequent releases include a separate arm64 pair. Pin the expected commit and archive SHA-256 from the reviewed release. In an empty directory on Linux, set `ARCHIVE_SHA256` to the expected hex digest, then run the following with the target version and architecture.
 
 ```sh
 version=0.1.0
+arch=amd64
+archive="noticeflow-$version-linux-$arch.tar.gz"
+sums="noticeflow-$version-SHA256SUMS.txt"
+if [ "$arch" = arm64 ]; then sums="noticeflow-$version-linux-arm64-SHA256SUMS.txt"; fi
 gh release download "noticeflow@$version" --repo Vamdawn/ai-forge \
-  --pattern "noticeflow-$version-linux-amd64.tar.gz" --pattern "noticeflow-$version-SHA256SUMS.txt"
-sha256sum -c "noticeflow-$version-SHA256SUMS.txt"
-tar -xzf "noticeflow-$version-linux-amd64.tar.gz"
-sha256sum -c SHA256SUMS
-cat bundle.json
+  --pattern "$archive" --pattern "$sums"
+printf '%s  %s\n' "${ARCHIVE_SHA256:?set the reviewed hash}" "$archive" | sha256sum -c - &&
+  sha256sum -c "$sums" && tar -xzf "$archive" && sha256sum -c SHA256SUMS && cat bundle.json
 ```
 
-Before extracting, also check the archive against your pinned hash. Confirm the manifest version, tag, commit and platform. For a new installation, load `image.tar` with `docker image load --input image.tar` and use the manifest's image name in the [run instructions](../README.md#usage). For upgrades, follow the preflight below, skip the local build and resume at server-side verification. Keep real configuration and deployment credentials outside public workflows.
+Confirm the manifest version, tag, commit and platform. For a new installation, load `image.tar` with `docker image load --input image.tar` and set `IMAGE` to the manifest's image name in the [run instructions](../README.md#usage). For upgrades, follow the preflight below, skip the local build and resume at server-side verification. Keep real configuration and deployment credentials outside public workflows.
 
-## Publish a bundle
+## Publish images and bundles
 
-[Noticeflow CI](../../../.github/workflows/noticeflow-ci.yml) checks affected pull requests and pushes to `main`. It tests the source and the archived non-root Linux/amd64 container, including a backup and a persistent restart with outbound networking disabled. The [manual release workflow](../../../.github/workflows/publish-noticeflow.yml) reuses that job. Dispatch from `main` with the exact package version. Its default rehearsal verifies the transferred archive without creating a tag, publishing or deploying.
+[Noticeflow CI](../../../.github/workflows/noticeflow-ci.yml) runs on affected pull requests and pushes to `main`. Native amd64 and arm64 runners test the source, then load each archived image and check non-root startup, database backup and persistent restart without outbound networking. Skopeo imports the two tested archives into an OCI layout and verifies an offline copy of the complete index. No second build is needed for the registry.
 
-For an authorized release, first commit the version, lockfile, both filed changelogs and both root index entries following the [release rules](../../../docs/versioning-and-release.md). Run **Publish Noticeflow** with `publish` enabled on that commit. It checks the current main tip, pushes an annotated tag, attaches the tested files to a draft, downloads both to verify their digests, then publishes. It never moves a tag or replaces an asset. If interrupted, inspect the tag and draft before retrying. A matching annotated tag can be reused. Remove only a confirmed incomplete draft before restarting, and preserve published versions.
+Dispatch [Publish Noticeflow](../../../.github/workflows/publish-noticeflow.yml) from `main` with the exact `version`. Leave `publish` off to rehearse either path without writing Git tags, releases or packages. Neither path deploys a container.
+
+- **New release** — First commit the prepared version, lockfile, both filed changelogs and root index entries following the [release rules](../../../docs/versioning-and-release.md). Enable `publish` and leave `registry_only` off. The workflow checks the current main tip, pushes an annotated tag, attaches both tested bundles and checksums to a draft, downloads and verifies all four files, then publishes the release and its GHCR index.
+- **GHCR only** — Enable `registry_only` for an existing published version. This checks the annotated tag, recovers the matching release assets by digest and skips the GitHub Release writer. Only the missing `0.1.0` arm64 image is built from the tagged source. Enable `publish` to upload the index under the exact version. A different existing digest fails the run.
+
+If interrupted, inspect the tag and draft before retrying. A matching annotated tag can be reused. Preserve published assets. For a failed registry step, re-run the failed job with its original OCI artifact. For the first publication, the owner must make the [GHCR package public](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility) once. To verify anonymous pulls, run **Noticeflow CI** with `registry_version` and the published index `digest`. Both native runners check the version mapping and run the pinned image.
 
 ## Deployment record
 

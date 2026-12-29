@@ -6,7 +6,8 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 ### Added
 
-- The manual GitHub release workflow builds and tests the Linux/amd64 image, then verifies the uploaded offline bundle before publication. A rehearsal checks the build and artifact transfer without creating a tag or release.
+- Pull one version from GHCR on Linux/amd64 and Linux/arm64 without signing in, or continue deploying offline. New GitHub releases include a bundle and checksum for each platform, keeping the original amd64 filenames.
+- The manual publication workflow tests each image on its native platform and defaults to a rehearsal. An existing release can be published to GHCR separately while preserving its Git tag and assets.
 
 ## [0.1.0] - 2026-10-31
 

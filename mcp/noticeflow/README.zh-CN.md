@@ -2,20 +2,28 @@
 
 [English](README.md) | 简体中文
 
-Noticeflow 是基于 Node.js 24 的实验性远程 MCP 通知服务。现成 MCP Host 通过 Streamable HTTP 与 OAuth 提交准备好的通知，持久化 SQLite 队列将其路由到配置的企业微信或飞书群机器人。本地自动化检查覆盖两代 MCP 协议和 OAuth 流程；Linux/arm64 Docker 镜像已通过构建、启动、运行时配置的健康检查及持久卷重启验证；Codex CLI 0.155.1 已在禁用投递的条件下通过本地 HTTPS OAuth 和真实 Agent 提交验收；真实 Claude Code、ChatGPT、企业微信及飞书验收仍待完成。
+Noticeflow 是基于 Node.js 24 的实验性远程 MCP 通知服务。现成 MCP Host 通过 Streamable HTTP 与 OAuth 提交准备好的通知，持久化 SQLite 队列将其路由到配置的企业微信或飞书群机器人。本地自动化检查覆盖两代 MCP 协议和 OAuth 流程；CI 在两种受支持的 Linux 架构上检查启动、数据库备份和持久卷重启；Codex CLI 0.155.1 已在禁用投递的条件下通过本地 HTTPS OAuth 和真实 Agent 提交验收；真实 Claude Code、ChatGPT、企业微信及飞书验收仍待完成。
 
 ## Install
 
-Linux/amd64 用户可从目标 [Noticeflow 发行版](https://github.com/Vamdawn/ai-forge/releases?q=noticeflow)下载压缩包和校验和，按[验证步骤](docs/deployment.md#use-a-published-bundle)加载镜像。也可从本仓库构建服务端镜像：
+在 Linux/amd64 或 Linux/arm64 上可匿名拉取同一个 [GHCR 镜像](docs/deployment.md#use-ghcr)。Docker 会自动选择平台。
+
+```sh
+IMAGE=ghcr.io/vamdawn/noticeflow:0.1.0
+docker pull "$IMAGE"
+```
+
+离线部署请下载对应架构的 [Noticeflow 发行包](https://github.com/Vamdawn/ai-forge/releases?q=noticeflow)，[验证并加载](docs/deployment.md#use-a-published-bundle)后将 `IMAGE` 设为清单中的镜像名。`0.1.0` 仅提供 amd64 离线包。也可从源码构建。
 
 ```sh
 cd mcp/noticeflow
-docker build -t noticeflow:local .
+IMAGE=noticeflow:local
+docker build -t "$IMAGE" .
 ```
 
 镜像以 `node` 用户（UID 1000）运行。准备可写的 `/data`、`/backup` 卷，并只读挂载配置和数据密钥。凭据保存在仓库外。本资产尚未发布到 npm。
 
-已有 Compose 部署按[部署流程（英文）](docs/deployment.md)更新：构建固定提交、校验镜像包、备份、检查仅镜像变化的配置、更新单个服务，再验收或回滚。具体机器的记录放在已忽略的 `tmp/noticeflow/` 或仓库外。
+已有 Compose 部署按[部署流程（英文）](docs/deployment.md)更新：核对固定摘要的镜像或离线包、备份、检查仅镜像变化的配置、更新单个服务，再验收或回滚。具体机器的记录放在已忽略的 `tmp/noticeflow/` 或仓库外。
 
 ## Usage
 
@@ -28,7 +36,7 @@ docker run --rm --name noticeflow \
   -v /srv/noticeflow/backup:/backup \
   -v /srv/noticeflow/config.yaml:/run/noticeflow/config.yaml:ro \
   -v /srv/noticeflow/data-key:/run/noticeflow/data-key:ro \
-  noticeflow:local
+  "$IMAGE"
 ```
 
 让 Host 的通用 MCP Client 连接 `${publicBaseUrl}/mcp`。在授权页验证管理员密码，核对请求应用和发送通知的权限，再允许或取消连接；连接详情展示服务 URL 和经过校验的回调地址。密码错误可以重试，请求过期须从 Host 重新发起。随后以 `topic`、`title`、`content` 调用 `submit_notification`。`accepted` 表示全部扇出任务已提交，投递异步进行，重复调用会创建不同通知。初版只暴露该工具，使用官方 SDK 同时处理 2025 无状态握手和 2026-07-28 协议。

@@ -8,19 +8,28 @@ cleanup() {
     rm -rf -- "$dir"
 }
 trap cleanup EXIT
-tar -xzf "$1" -C "$dir"
-cd "$dir"
-sha256sum -c SHA256SUMS
-image=$(jq -er '.image' bundle.json)
-docker image load --input image.tar
-docker image inspect "$image" | jq -e --arg rev "$2" '
-    .[0] | .Os == "linux" and .Architecture == "amd64" and .Config.User == "node"
+arch=${3:-amd64}
+if [[ -n "${4:-}" ]]; then
+    # A fresh runner, a public digest and a config from the matching Git tag.
+    image=$1
+    docker pull --platform "linux/$arch" "$image"
+    cp "$4" "$dir/config.example.yaml"
+    cd "$dir"
+else
+    tar -xzf "$1" -C "$dir"
+    cd "$dir"
+    sha256sum -c SHA256SUMS
+    image=$(jq -er '.image' bundle.json)
+    docker image load --input image.tar
+fi
+docker image inspect "$image" | jq -e --arg rev "$2" --arg arch "$arch" '
+    .[0] | .Os == "linux" and .Architecture == $arch and .Config.User == "node"
     and .Config.Labels["org.opencontainers.image.revision"] == $rev' >/dev/null
 mkdir -m 755 config
 cp config.example.yaml config/config.yaml
 openssl rand -base64 32 > config/data-key
 chmod 644 config/*
-container=$(docker run -d --network none --stop-timeout 30 \
+container=$(docker run -d --pull never --network none --stop-timeout 30 \
     --mount "type=bind,src=$dir/config,dst=/run/noticeflow,readonly" \
     --mount type=volume,dst=/data --mount type=volume,dst=/backup "$image")
 healthy() {

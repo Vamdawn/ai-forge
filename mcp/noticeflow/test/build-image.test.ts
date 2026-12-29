@@ -92,6 +92,21 @@ test("published archives use the committed examples, a versioned image and both 
   });
 });
 
+test("arm64 bundles have independent checksums and carry the release metadata", (t) => {
+  const f = fixture();
+  t.after(f.dispose);
+  const result = f.run(f.revision, "linux/arm64", f.output, { NOTICEFLOW_TEST_ARCH: "arm64" }, ["--release-version", "1.2.3"]);
+  assert.equal(result.status, 0, result.stderr);
+  const name = "noticeflow-1.2.3-linux-arm64.tar.gz";
+  const hash = createHash("sha256").update(readFileSync(join(f.output, name))).digest("hex");
+  assert.equal(readFileSync(join(f.output, "noticeflow-1.2.3-linux-arm64-SHA256SUMS.txt"), "utf8"), hash + "  " + name + "\n");
+  assert.throws(() => readFileSync(join(f.output, "noticeflow-1.2.3-SHA256SUMS.txt")));
+  const { args } = JSON.parse(readFileSync(f.record, "utf8"));
+  assert.ok(args.includes("org.opencontainers.image.source=https://github.com/Vamdawn/ai-forge"));
+  assert.ok(args.includes("org.opencontainers.image.version=1.2.3"));
+  assert.equal(args[args.indexOf("--tag") + 1], "noticeflow:1.2.3-arm64");
+});
+
 test("publishing rejects a mismatched or unsafe version before building", (t) => {
   const f = fixture();
   t.after(f.dispose);
