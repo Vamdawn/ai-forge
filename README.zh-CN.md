@@ -70,9 +70,9 @@
 - [@vamdawn/dsh-rename-session](plugins/dsh-rename-session/README.zh-CN.md)：根据会话上下文生成 DeepSeek Harness 会话名称。
 - [@vamdawn/dsh-sidebar-plus](plugins/dsh-sidebar-plus/README.zh-CN.md)：DeepSeek Harness 的标签式会话侧边栏，含工作区标签页、按状态分组的会话标签页、搜索、置顶分组与行内会话动作。
 
-### MCP 产品
+### 独立 MCP 项目
 
-- [noticeflow](mcp/noticeflow/README.zh-CN.md)：实验性远程 MCP 通知服务，支持持久投递和 OAuth。
+- [Noticeflow](https://github.com/Vamdawn/noticeflow/blob/main/README.zh-CN.md) 用于向企业微信和飞书群发送通知。源码、文档、问题反馈与版本发布均已迁至独立仓库。
 
 ## 版本与发布
 

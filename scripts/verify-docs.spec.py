@@ -12,6 +12,7 @@ from __future__ import annotations
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -56,6 +57,15 @@ class DocCheckTest(unittest.TestCase):
         self.created.append(path)
         path.write_text(content, encoding="utf-8")
         return path
+
+    def mcp_fixture(self) -> str:
+        parent = ROOT / "mcp"
+        if not parent.exists():
+            parent.mkdir()
+            self.addCleanup(parent.rmdir)
+        directory = tempfile.TemporaryDirectory(prefix="doc-test-", dir=parent)
+        self.addCleanup(directory.cleanup)
+        return Path(directory.name).relative_to(ROOT).as_posix()
 
     def assertReports(self, *fragments: str) -> None:
         code, out = run_checker()
@@ -129,9 +139,9 @@ class LinkTest(DocCheckTest):
         self.assertReports("link target does not exist")
 
     def test_broken_link_in_mcp_product_docs_is_reported(self) -> None:
-        self.edit("mcp/noticeflow/docs/architecture.md", "(../GLOSSARY.md)",
-                  "(../GLOSSARY-gone.md)")
-        self.assertReports("link target does not exist")
+        product = self.mcp_fixture()
+        self.create(f"{product}/docs/architecture.md", "[Glossary](../missing.md)\n")
+        self.assertReports(f"{product}/docs/architecture.md:1: link target does not exist")
 
     def test_broken_link_in_agents_is_reported(self) -> None:
         self.edit("AGENTS.md", "(docs/asset-layout.md)", "(docs/asset-layout-gone.md)")
@@ -154,8 +164,10 @@ class IndexAndBudgetTest(DocCheckTest):
         self.assertReports("asset is not indexed")
 
     def test_unindexed_mcp_product_is_reported(self) -> None:
-        self.edit("README.md", "- [noticeflow](mcp/noticeflow/README.md) — ", "- noticeflow — ")
-        self.assertReports("asset is not indexed: mcp/noticeflow/README.md")
+        product = self.mcp_fixture()
+        self.create(f"{product}/README.md", "# Example\n\nEnglish | [简体中文](README.zh-CN.md)\n")
+        self.create(f"{product}/README.zh-CN.md", "# 示例\n\n[English](README.md) | 简体中文\n")
+        self.assertReports(f"asset is not indexed: {product}/README.md")
 
     def test_budget_applies_to_a_readme_anywhere(self) -> None:
         body = "\n".join(f"- line {index}" for index in range(130))
