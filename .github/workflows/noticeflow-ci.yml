@@ -7,11 +7,13 @@ on:
       - 'mcp/noticeflow/**'
       - '.github/workflows/noticeflow-ci.yml'
       - '.github/workflows/publish-noticeflow.yml'
+      - '.github/workflows/verify-noticeflow-access.yml'
   pull_request:
     paths:
       - 'mcp/noticeflow/**'
       - '.github/workflows/noticeflow-ci.yml'
       - '.github/workflows/publish-noticeflow.yml'
+      - '.github/workflows/verify-noticeflow-access.yml'
   workflow_dispatch:
     inputs:
       registry_version:

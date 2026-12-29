@@ -47,6 +47,12 @@ Dispatch [Publish Noticeflow](../../../.github/workflows/publish-noticeflow.yml)
 
 If interrupted, inspect the tag and draft before retrying. A matching annotated tag can be reused. Preserve published assets. For a failed registry step, re-run the failed job with its original OCI artifact. For the first publication, the owner must make the [GHCR package public](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility) once. To verify anonymous pulls, run **Noticeflow CI** with `registry_version` and the published index `digest`. Both native runners check the version mapping and run the pinned image.
 
+## Maintain the package page
+
+The [GHCR package](https://github.com/Vamdawn/noticeflow/pkgs/container/noticeflow) displays the root README of its linked [documentation repository](https://github.com/Vamdawn/noticeflow). Edit the [English](../README.md) and [Chinese](../README.zh-CN.md) guides in `ai-forge`. After merging a documentation change, run [Sync Noticeflow README](https://github.com/Vamdawn/noticeflow/actions/workflows/sync-readme.yml) on `main` in the documentation repository. It copies both guides and the license, resolving local support links back to the source repository.
+
+Keep source code, issues, releases, the OCI source label and the publishing workflow in `Vamdawn/ai-forge`. If the package association changes, check **Manage Actions access** for at least **Write** on `Vamdawn/ai-forge`. Run [Verify Noticeflow GHCR access](../../../.github/workflows/verify-noticeflow-access.yml) from its `main` branch to open and cancel an empty upload using the workflow token. This check writes no image or tag. Verify public reads separately with the anonymous CI run described above.
+
 ## Deployment record
 
 Keep a private record in the ignored `tmp/noticeflow/` directory or outside the repository. Record the SSH alias, server platform, Compose project/service and every Compose file, container name, configuration path, mounts, networks, proxy-variable presence, port bindings, healthcheck, and stop timeout. Keep passwords and token values in their existing credential stores. Local records require separate secure retention when moving or cleaning the checkout.
